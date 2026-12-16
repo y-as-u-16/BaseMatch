@@ -123,7 +123,13 @@ struct GameRepository {
             rbi: rbi
         )
         context.insert(appearance)
-        try context.save()
+        do {
+            try context.save()
+        } catch {
+            // 未保存の打席が残ると、入力し直したときに二重で保存される。
+            context.rollback()
+            throw error
+        }
         return appearance
     }
 

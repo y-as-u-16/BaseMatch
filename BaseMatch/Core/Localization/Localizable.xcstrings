@@ -635,6 +635,18 @@
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "登録する" } }
       }
     },
+    "pa.saveAndNext" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save & Next" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "保存して次へ" } }
+      }
+    },
+    "pa.saved %@ %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Saved: %1$@, %2$@" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "%1$@の%2$@を保存しました" } }
+      }
+    },
     "pa.summary %lld %@ %lld" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Inn. %1$lld / %2$@ / %3$lld RBI" } },
