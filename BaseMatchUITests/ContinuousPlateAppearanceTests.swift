@@ -200,7 +200,8 @@ final class ContinuousPlateAppearanceTests: XCTestCase {
     private func tapChip(_ detail: String) {
         let chip = app.descendants(matching: .any).matching(identifier: "chip-\(detail)").firstMatch
         // isHittable は下部のボタンに隠れていても true になるため、位置で判定する。
-        for _ in 0..<8 where chip.frame.midY > saveAndNextButton.frame.minY {
+        // チップは LazyVGrid の中にあり、画面外ではまだ作られず frame が 0 になるため、存在も見る。
+        for _ in 0..<8 where !chip.exists || chip.frame.midY > saveAndNextButton.frame.minY {
             app.swipeUp(velocity: .slow)
         }
         chip.tap()
