@@ -1,1 +1,1 @@
-Initial release.
+You can now use "Save & Next" when entering plate appearances to keep recording without leaving the screen. The inning carries over to the next entry.
