@@ -52,9 +52,7 @@ struct PitchingInputView: View {
         .navigationTitle(isEditMode ? L10n.editPitchingTitle : L10n.pitchingInputTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        // ホームの toolbarBackground(.hidden) が push 先まで伝播する。.automatic だと打ち消せないため .visible を使う。
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(colors.groupedBackground, for: .navigationBar)
+        .appScreenBackground()
         .onAppear(perform: populateIfNeeded)
         .alert(alertMessage ?? "", isPresented: isAlertPresented) {
             Button(L10n.cancelButton, role: .cancel) {}
@@ -70,7 +68,6 @@ struct PitchingInputView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(colors.groupedBackground)
     }
 
     private var formBody: some View {
@@ -81,12 +78,10 @@ struct PitchingInputView: View {
                 inningsCard
                 counterGrid
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
-            .padding(.bottom, 24)
+            .screenContentPadding()
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(colors.groupedBackground)
+        .appScreenBackground()
         .safeAreaInset(edge: .bottom) { saveBar }
     }
 
@@ -128,9 +123,9 @@ struct PitchingInputView: View {
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .foregroundStyle(colors.onDarkVariant)
-                .lineLimit(1)
+                .lineLimit(2)
                 .minimumScaleFactor(0.7)
-                .padding(.top, 4)
+                .padding(.top, Spacing.xxs)
             }
             .frame(maxWidth: .infinity)
             .animation(.smooth, value: outsPitched)
@@ -144,6 +139,7 @@ struct PitchingInputView: View {
             Image(systemName: "person")
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(colors.primary)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(L10n.pitcherNameLabel)
@@ -162,21 +158,19 @@ struct PitchingInputView: View {
     }
 
     private var inningsCard: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.sm) {
             CounterRow(
                 label: L10n.pitchingInningsLabel,
                 valueLabel: L10n.inningsFromOuts(outsPitched),
                 valueWidth: 88,
-                onDecrease: { outsPitched = clampOuts(outsPitched - 1) },
-                onIncrease: { outsPitched = clampOuts(outsPitched + 1) }
+                // ＋－は 1 回ずつ。1/3 回刻みだと下の「+1/3回」と同じ動きで、5 回まで遠い（#60）。
+                onDecrease: { outsPitched = PitchingInputRules.decreasedOuts(outsPitched) },
+                onIncrease: { outsPitched = PitchingInputRules.increasedOuts(outsPitched) }
             )
 
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.xs) {
                 ActionButton(title: L10n.addOneThirdInningButton) {
                     outsPitched = clampOuts(outsPitched + 1)
-                }
-                ActionButton(title: L10n.addOneInningButton) {
-                    outsPitched = clampOuts(outsPitched + 3)
                 }
                 ActionButton(title: L10n.resetOneInningButton) {
                     outsPitched = 3
@@ -188,8 +182,8 @@ struct PitchingInputView: View {
 
     private var counterGrid: some View {
         LazyVGrid(
-            columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
-            spacing: 12
+            columns: [GridItem(.flexible(), spacing: Spacing.sm), GridItem(.flexible(), spacing: Spacing.sm)],
+            spacing: Spacing.sm
         ) {
             ForEach(counters, id: \.systemImage) { counter in
                 CompactCounterCard(
@@ -203,13 +197,28 @@ struct PitchingInputView: View {
 
     private var counters: [(label: LocalizedStringResource, systemImage: String, value: Binding<Int>)] {
         [
-            (L10n.runsLabel, "arrow.down.circle", $runs),
-            (L10n.earnedRunsLabel, "exclamationmark.circle", $earnedRuns),
+            (L10n.runsLabel, "arrow.down.circle", runsBinding),
+            (L10n.earnedRunsLabel, "exclamationmark.circle", earnedRunsBinding),
             (L10n.hitsAllowedLabel, "baseball", $hitsAllowed),
             (L10n.walksAllowedLabel, "figure.walk", $walks),
             (L10n.strikeoutsLabel, "xmark.circle", $strikeouts),
             (L10n.homeRunsAllowedLabel, "baseball.fill", $homeRunsAllowed),
         ]
+    }
+
+    // onChange で連動させると、矛盾した既存記録を開いただけで両方が発火し、値が入れ替わる。
+    private var runsBinding: Binding<Int> {
+        Binding(
+            get: { runs },
+            set: { (runs, earnedRuns) = PitchingInputRules.settingRuns($0, earnedRuns: earnedRuns) }
+        )
+    }
+
+    private var earnedRunsBinding: Binding<Int> {
+        Binding(
+            get: { earnedRuns },
+            set: { (runs, earnedRuns) = PitchingInputRules.settingEarnedRuns($0, runs: runs) }
+        )
     }
 
     private var saveBar: some View {
@@ -219,13 +228,11 @@ struct PitchingInputView: View {
             isProminent: true,
             action: save
         )
-        .padding(.horizontal, 16)
-        .padding(.vertical, Spacing.sm)
-        .background(.bar)
+        .appBottomBar()
     }
 
     private func clampOuts(_ value: Int) -> Int {
-        min(max(value, 1), 99)
+        min(max(value, 1), PitchingInputRules.maxOuts)
     }
 
     private func save() {
@@ -327,11 +334,7 @@ private struct CompactCounterCard: View {
         }
         .padding(.horizontal, Spacing.xs)
         .padding(.vertical, Spacing.sm)
-        .frame(maxWidth: .infinity)
-        .background(
-            colors.cardBackground,
-            in: .rect(cornerRadius: Radius.medium, style: .continuous)
-        )
+        .cardStyle(padding: 0)
         .sensoryFeedback(.selection, trigger: tapCount)
     }
 
@@ -343,7 +346,7 @@ private struct CompactCounterCard: View {
             Image(systemName: systemImage)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(colors.primary)
-                .frame(width: 44, height: 44)
+                .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)

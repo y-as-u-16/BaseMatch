@@ -4,6 +4,7 @@ struct CreateGameView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.appColors) private var colors
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openCreatedGame) private var openCreatedGame
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let editGameId: String?
@@ -84,9 +85,7 @@ struct CreateGameView: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        // ホームの toolbarBackground(.hidden) が push 先まで伝播する。.automatic だと打ち消せないため .visible を使う。
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(colors.groupedBackground, for: .navigationBar)
+        .appScreenBackground()
         .onAppear(perform: populateIfNeeded)
     }
 
@@ -102,25 +101,26 @@ struct CreateGameView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(colors.groupedBackground)
     }
 
     private var formBody: some View {
         Form {
-            matchupSection
-            myTeamSection
-            battingOrderSection
-            scoreSection
-            inningsSection
+            Group {
+                matchupSection
+                myTeamSection
+                battingOrderSection
+                scoreSection
+                inningsSection
+            }
+            .appRowBackground()
         }
         .scrollDismissesKeyboard(.interactively)
         // Group 側に付けるとスクロールビューまで届かないため、Form に直接指定する。
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(colors.groupedBackground, for: .navigationBar)
+        .appFormStyle()
+        .appScreenBackground()
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(submitLabel, action: submit)
-                    .fontWeight(.semibold)
             }
 
             ToolbarItemGroup(placement: .keyboard) {
@@ -154,11 +154,11 @@ struct CreateGameView: View {
                 .textInputAutocapitalization(.never)
                 .focused($isTextFieldFocused)
         } header: {
-            Text(L10n.gameDateLabel)
+            Text(L10n.gameInfoSection)
         } footer: {
             if let awayTeamNameError {
                 Text(awayTeamNameError)
-                    .foregroundStyle(colors.onErrorContainer)
+                    .foregroundStyle(colors.error)
             }
         }
     }
@@ -179,7 +179,6 @@ struct CreateGameView: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .tint(colors.primary)
             }
 
             Button {
@@ -188,13 +187,12 @@ struct CreateGameView: View {
                 Label(L10n.addMyTeamButton, systemImage: "plus.circle.fill")
                     .symbolRenderingMode(.hierarchical)
             }
-            .tint(colors.primary)
         } header: {
             Text(L10n.myTeamSelectLabel)
         } footer: {
             if let myTeamError {
                 Text(myTeamError)
-                    .foregroundStyle(colors.onErrorContainer)
+                    .foregroundStyle(colors.error)
             }
         }
     }
@@ -332,7 +330,7 @@ struct CreateGameView: View {
                 .foregroundStyle(colors.onSurfaceVariant)
             Text(teamName)
                 .font(.caption2)
-                .foregroundStyle(colors.onSurfaceTertiary)
+                .foregroundStyle(colors.onSurfaceVariant)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -490,7 +488,11 @@ struct CreateGameView: View {
                     away: padded.away
                 )
             }
-            dismiss()
+            if let openCreatedGame {
+                openCreatedGame(created.id)
+            } else {
+                dismiss()
+            }
         }
     }
 

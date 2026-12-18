@@ -53,7 +53,7 @@ struct SettingsView: View {
                 if store.myTeams.isEmpty {
                     Text(L10n.settingsMyTeamEmpty)
                 } else {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(L10n.setDefaultMyTeamHint)
                         if !canDeleteMyTeam {
                             Text(L10n.deleteMyTeamLastHint)
@@ -61,6 +61,7 @@ struct SettingsView: View {
                     }
                 }
             }
+            .appRowBackground()
 
             ForEach(store.myTeams) { team in
                 Section {
@@ -101,6 +102,7 @@ struct SettingsView: View {
                         Text(L10n.setDefaultPlayerHint)
                     }
                 }
+                .appRowBackground()
             }
 
             Section(L10n.settingsAppearanceSection) {
@@ -116,6 +118,7 @@ struct SettingsView: View {
                     }
                 }
             }
+            .appRowBackground()
 
             // App Review Guideline 5.1.1(i) がアプリ内からのアクセスを必須としている。
             Section(L10n.settingsAboutSection) {
@@ -126,10 +129,10 @@ struct SettingsView: View {
                         Spacer(minLength: Spacing.xs)
                         Image(systemName: "arrow.up.right")
                             .font(.footnote)
-                            .foregroundStyle(colors.onSurfaceTertiary)
+                            .foregroundStyle(colors.onSurfaceVariant)
+                            .accessibilityHidden(true)
                     }
                 }
-                .tint(colors.primary)
 
                 LabeledContent {
                     Text(Self.appVersion)
@@ -137,14 +140,15 @@ struct SettingsView: View {
                     Text(L10n.settingsVersion)
                 }
             }
+            .appRowBackground()
         }
         .listStyle(.insetGrouped)
+        .appFormStyle()
         .navigationTitle(L10n.settingsTitle)
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .confirmationAction) {
                 Button(L10n.doneButton) { dismiss() }
-                    .fontWeight(.semibold)
             }
         }
         .sheet(isPresented: $isCreateTeamPresented) {
@@ -222,7 +226,7 @@ private struct PlayerRow: View {
     let player: Player
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Spacing.sm) {
             Text(player.name)
                 .foregroundStyle(colors.onSurface)
                 .lineLimit(1)
@@ -230,12 +234,7 @@ private struct PlayerRow: View {
             Spacer(minLength: Spacing.xs)
 
             if player.isDefault {
-                Text(L10n.defaultPlayerBadge)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(colors.onPrimaryContainer)
-                    .padding(.horizontal, Spacing.xs)
-                    .padding(.vertical, Spacing.xxs)
-                    .background(colors.primaryContainer, in: .rect(cornerRadius: Radius.small, style: .continuous))
+                StatusBadge(title: L10n.defaultPlayerBadge, tint: colors.primary)
                     .transition(.scale.combined(with: .opacity))
             }
         }
@@ -254,7 +253,7 @@ private struct MyTeamRow: View {
 
     var body: some View {
         Button(action: onSetDefault) {
-            HStack(spacing: 12) {
+            HStack(spacing: Spacing.sm) {
                 Label(team.name, systemImage: "shield")
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(colors.onSurface)
@@ -263,13 +262,8 @@ private struct MyTeamRow: View {
                 Spacer(minLength: Spacing.xs)
 
                 if team.isDefault {
-                    Text(L10n.defaultMyTeamBadge)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(colors.onPrimaryContainer)
-                        .padding(.horizontal, Spacing.xs)
-                        .padding(.vertical, Spacing.xxs)
-                        .background(colors.primaryContainer, in: .rect(cornerRadius: Radius.small, style: .continuous))
-                        .transition(.scale.combined(with: .opacity))
+                    StatusBadge(title: L10n.defaultMyTeamBadge, tint: colors.primary)
+                            .transition(.scale.combined(with: .opacity))
                 }
             }
             .contentShape(.rect)
@@ -282,6 +276,5 @@ private struct MyTeamRow: View {
         .sensoryFeedback(.selection, trigger: team.isDefault)
         .accessibilityAddTraits(team.isDefault ? [.isSelected] : [])
         .accessibilityHint(team.isDefault ? "" : L10n.setDefaultMyTeamAccessibility)
-        .tint(colors.primary)
     }
 }

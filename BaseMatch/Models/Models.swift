@@ -118,6 +118,12 @@ final class Game {
         isMyTeamHome ? awayScore : homeScore
     }
 
+    /// 0-0 は得点を入れる前の試合とみなし、勝敗に数えない。作成直後から引き分けになると成績が狂うため。
+    /// 本当の 0-0 は草野球ではまれなので、取りこぼしは許容する。
+    var isScoreless: Bool {
+        (homeScore ?? 0) == 0 && (awayScore ?? 0) == 0
+    }
+
     init(
         id: String = UUID().uuidString,
         date: Date,

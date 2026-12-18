@@ -51,10 +51,12 @@ struct RenameSheet: View {
                 } footer: {
                     if let errorMessage {
                         Text(errorMessage)
-                            .foregroundStyle(colors.onErrorContainer)
+                            .foregroundStyle(colors.error)
                     }
                 }
+                .appRowBackground()
             }
+            .appFormStyle()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

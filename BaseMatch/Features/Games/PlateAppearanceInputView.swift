@@ -58,9 +58,7 @@ struct PlateAppearanceInputView: View {
         .navigationTitle(isEditMode ? L10n.editPlateAppearanceTitle : L10n.plateAppearanceInputTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        // ホームの toolbarBackground(.hidden) が push 先まで伝播する。.automatic だと打ち消せないため .visible を使う。
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(colors.groupedBackground, for: .navigationBar)
+        .appScreenBackground()
         .onAppear(perform: populateIfNeeded)
         .alert(alertMessage ?? "", isPresented: isAlertPresented) {
             Button(L10n.cancelButton, role: .cancel) {}
@@ -76,7 +74,6 @@ struct PlateAppearanceInputView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(colors.groupedBackground)
     }
 
     private var formBody: some View {
@@ -88,7 +85,7 @@ struct PlateAppearanceInputView: View {
 
     private var formContent: some View {
         ScrollView {
-            VStack(spacing: Spacing.md) {
+            VStack(spacing: Spacing.lg) {
                 summaryHeader
                     .id(Self.topAnchor)
                 batterCard
@@ -97,23 +94,23 @@ struct PlateAppearanceInputView: View {
                     options: PlateAppearanceResultOption.hitOptions,
                     tint: colors.primary
                 )
+                // 四球はよく出るのに、アウトの 8 個の下だとスクロールしないと押せないため上に置く。
+                resultSection(
+                    title: L10n.onBaseSectionTitle,
+                    options: PlateAppearanceResultOption.onBaseOptions,
+                    tint: colors.gold,
+                    selectedForeground: colors.onGold
+                )
                 resultSection(
                     title: L10n.outSectionTitle,
                     options: PlateAppearanceResultOption.outOptions,
                     tint: colors.lossColor
                 )
-                resultSection(
-                    title: L10n.onBaseSectionTitle,
-                    options: PlateAppearanceResultOption.onBaseOptions,
-                    tint: colors.gold
-                )
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
-            .padding(.bottom, 24)
+            .screenContentPadding()
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(colors.groupedBackground)
+        .appScreenBackground()
     }
 
     private var isAlertPresented: Binding<Bool> {
@@ -138,7 +135,7 @@ struct PlateAppearanceInputView: View {
                     Text(L10n.selectPlateAppearanceResultMessage)
                         .font(.subheadline)
                         .foregroundStyle(colors.onDarkVariant)
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .minimumScaleFactor(0.7)
                 }
 
@@ -151,7 +148,7 @@ struct PlateAppearanceInputView: View {
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .foregroundStyle(colors.onDarkVariant)
-                .lineLimit(1)
+                .lineLimit(2)
                 .minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
@@ -162,11 +159,12 @@ struct PlateAppearanceInputView: View {
     }
 
     private var batterCard: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.sm) {
             HStack(spacing: Spacing.xs) {
                 Image(systemName: "person")
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(colors.primary)
+                    .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     Text(L10n.batterNameLabel)
@@ -181,7 +179,7 @@ struct PlateAppearanceInputView: View {
 
                 PlayerPickerMenu(candidates: candidates) { draft.batterName = $0 }
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, Spacing.xxs)
 
             Divider()
 
@@ -195,7 +193,7 @@ struct PlateAppearanceInputView: View {
             CounterRow(
                 label: L10n.rbiLabel,
                 valueLabel: "\(draft.rbi)",
-                onDecrease: { draft.rbi = max(0, draft.rbi - 1) },
+                onDecrease: { draft.decreaseRBI() },
                 onIncrease: { draft.rbi = min(99, draft.rbi + 1) }
             )
         }
@@ -205,11 +203,10 @@ struct PlateAppearanceInputView: View {
     private func resultSection(
         title: LocalizedStringResource,
         options: [PlateAppearanceResultOption],
-        tint: Color
+        tint: Color,
+        selectedForeground: Color? = nil
     ) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeaderBar(title: title)
-
+        AppSection(title: title) {
             LazyVGrid(
                 columns: [GridItem(.adaptive(minimum: 100), spacing: Spacing.xs)],
                 spacing: Spacing.xs
@@ -219,9 +216,10 @@ struct PlateAppearanceInputView: View {
                         title: option.detail.localizedLabel,
                         systemImage: option.detail.systemImage,
                         tint: tint,
+                        selectedForeground: selectedForeground,
                         isSelected: draft.selected == option,
                         action: {
-                            draft.selected = option
+                            draft.select(option)
                             savedMessage = nil
                         }
                     )
@@ -246,7 +244,7 @@ struct PlateAppearanceInputView: View {
             }
 
             if isEditMode {
-                saveButton
+                saveButton(isProminent: true)
             } else if isStackedSaveBar {
                 VStack(spacing: Spacing.xs) { newRecordButtons(scrollProxy: scrollProxy) }
             } else {
@@ -254,28 +252,27 @@ struct PlateAppearanceInputView: View {
             }
         }
         .disabled(draft.selected == nil)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(.bar)
+        .appBottomBar()
         .animation(.smooth, value: savedMessage)
     }
 
-    private var saveButton: some View {
+    private func saveButton(isProminent: Bool) -> some View {
         ActionButton(
             title: L10n.saveButton,
             systemImage: "checkmark",
-            isProminent: true,
+            isProminent: isProminent,
             action: save
         )
     }
 
     @ViewBuilder
     private func newRecordButtons(scrollProxy: ScrollViewProxy) -> some View {
-        ActionButton(title: L10n.saveAndNextButton, systemImage: "arrow.right") {
+        // 新規入力は続けて何打席も入れる使い方が主なので、「保存して次へ」を主ボタンにする。
+        ActionButton(title: L10n.saveAndNextButton, systemImage: "arrow.right", isProminent: true) {
             saveAndNext(scrollProxy: scrollProxy)
         }
         .accessibilityIdentifier("saveAndNext")
-        saveButton
+        saveButton(isProminent: false)
     }
 
     private func populateIfNeeded() {
@@ -329,7 +326,7 @@ struct PlateAppearanceInputView: View {
             return
         }
 
-        draft = draft.next()
+        draft = draft.next(roster: candidates)
 
         let message = L10n.plateAppearanceSaved(name, String(localized: result.detail.localizedLabel))
         savedMessage = message

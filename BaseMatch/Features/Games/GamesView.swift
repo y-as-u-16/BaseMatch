@@ -38,11 +38,9 @@ struct GamesView: View {
                         games: selectedGames
                     )
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .screenContentPadding()
             }
-            .contentMargins(.bottom, AppTheme.floatingTabBarInset, for: .scrollContent)
-            .background(colors.groupedBackground)
+            .appScreenBackground()
             .navigationTitle(L10n.recordTitle)
             // .large だとツールバーの「+」がタイトルの上へ浮くため、標準の同一行配置にする。
             .navigationBarTitleDisplayMode(.inline)
@@ -58,6 +56,7 @@ struct GamesView: View {
                 }
             }
         }
+        .opensCreatedGame(in: $path)
     }
 
     private func changeMonth(by offset: Int) {
@@ -66,15 +65,22 @@ struct GamesView: View {
             return
         }
         focusedMonth = next.monthKey
-        // 移行元と同じく、月移動で選択日もその月の 1 日へ追随させる。
-        selectedDate = focusedMonth
+        selectedDate = initialSelection(in: focusedMonth)
     }
 
     private func jumpToMonth(_ month: Date) {
         withAnimation(.smooth) {
             focusedMonth = month.monthKey
-            selectedDate = focusedMonth
+            selectedDate = initialSelection(in: focusedMonth)
         }
+    }
+
+    private func initialSelection(in month: Date) -> Date {
+        CalendarSelection.initialDate(
+            inMonthStartingAt: month,
+            today: Date(),
+            gameDays: gameCountsByDate.keys
+        )
     }
 }
 
@@ -87,7 +93,7 @@ private struct CalendarCard: View {
     let onSelectMonth: (Date) -> Void
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: Spacing.md) {
             CalendarMonthHeader(
                 month: month,
                 onPrevious: { onChangeMonth(-1) },
@@ -104,7 +110,7 @@ private struct CalendarCard: View {
             .id(month)
             .transition(.opacity)
         }
-        .cardStyle(padding: 16)
+        .cardStyle()
         .contentShape(.rect)
         .gesture(
             DragGesture(minimumDistance: 24)
@@ -137,13 +143,13 @@ private struct CalendarMonthHeader: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.xs) {
             // 近い月は ＜＞ とスワイプ、遠い月はここから一気に飛ぶ。
             // Apple のカレンダーや DatePicker と同じ組み合わせ。
             Button {
                 isPickerPresented = true
             } label: {
-                HStack(spacing: 4) {
+                HStack(spacing: Spacing.xxs) {
                     Text(month.formatted(monthFormat))
                         .font(.title2.bold())
                         .foregroundStyle(colors.onSurface)
@@ -154,7 +160,9 @@ private struct CalendarMonthHeader: View {
                     Image(systemName: "chevron.down")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(colors.primary)
+                        .accessibilityHidden(true)
                 }
+                .frame(minHeight: Layout.minTapTarget)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -180,7 +188,7 @@ private struct CalendarMonthHeader: View {
             Image(systemName: systemImage)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(colors.primary)
-                .frame(width: 44, height: 44)
+                .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -232,7 +240,7 @@ private struct CalendarMonthGrid: View {
 
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.xxs), count: 7),
-                spacing: 4
+                spacing: Spacing.xxs
             ) {
                 ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                     if let day {
@@ -243,7 +251,7 @@ private struct CalendarMonthGrid: View {
                             onTap: { onSelect(day) }
                         )
                     } else {
-                        Color.clear.frame(minHeight: 44)
+                        Color.clear.frame(minHeight: Layout.minTapTarget)
                     }
                 }
             }
@@ -274,6 +282,14 @@ private struct CalendarDayCell: View {
 
     private var dotCount: Int { min(gameCount, 3) }
 
+    /// 今日は色だけで示しているため、読み上げでも伝える。
+    private var accessibilityValue: String {
+        var parts: [String] = []
+        if isToday { parts.append(String(localized: L10n.todayLabel)) }
+        if gameCount > 0 { parts.append(String(localized: L10n.seasonGamesCount(gameCount))) }
+        return parts.joined(separator: ", ")
+    }
+
     var body: some View {
         Button(action: onTap) {
             VStack(spacing: Spacing.xxs) {
@@ -293,19 +309,19 @@ private struct CalendarDayCell: View {
                     ForEach(0..<dotCount, id: \.self) { _ in
                         Circle()
                             .fill(colors.primary)
-                            .frame(width: 4, height: 4)
+                            .frame(width: Spacing.xxs, height: Spacing.xxs)
                     }
                 }
-                .frame(height: 4)
+                .frame(height: Spacing.xxs)
             }
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: Layout.minTapTarget)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: isSelected)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
         .accessibilityLabel(day.slashDateLabel)
-        .accessibilityValue(gameCount > 0 ? L10n.seasonGamesCount(gameCount) : "")
+        .accessibilityValue(accessibilityValue)
     }
 }
 
@@ -329,7 +345,7 @@ private struct SelectedDateGameSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     SectionHeaderBar(title: L10n.selectedDateGamesTitle)
@@ -458,8 +474,7 @@ private struct MonthPickerSheet: View {
                     Label(L10n.jumpToTodayButton, systemImage: "location")
                         .font(.subheadline.weight(.semibold))
                 }
-                .tint(colors.primary)
-                .padding(.bottom, 8)
+                .padding(.bottom, Spacing.xs)
             }
             .navigationTitle(L10n.selectMonthTitle)
             .navigationBarTitleDisplayMode(.inline)
@@ -477,7 +492,6 @@ private struct MonthPickerSheet: View {
                         }
                         dismiss()
                     }
-                    .fontWeight(.semibold)
                     .accessibilityIdentifier("confirmMonth")
                 }
             }

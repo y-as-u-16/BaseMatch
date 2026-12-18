@@ -28,7 +28,8 @@ final class ContinuousPlateAppearanceTests: XCTestCase {
             summary("\(inning)回 / 未選択 / 打点 0").waitForExistence(timeout: 5),
             "イニングの引き継ぎか、打点・結果のリセットができていない"
         )
-        XCTAssertTrue(isBatterFieldEmpty, "打者名が空になっていない")
+        // デモのチームは名簿が空なので、名簿に無い打者として同じ名前が残る。
+        XCTAssertEqual(batterField.value as? String, "一番", "名簿に無い打者の名前が残っていない")
         XCTAssertFalse(saveAndNextButton.isEnabled, "結果が未選択なのに保存できる")
         XCTAssertTrue(
             app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "一番"))
@@ -57,6 +58,7 @@ final class ContinuousPlateAppearanceTests: XCTestCase {
         tapChip("hr")
         saveAndNextButton.tap()
         XCTAssertTrue(summaryContaining("未選択").waitForExistence(timeout: 5))
+        enterBatter("")
 
         app.buttons["打点を増やす"].firstMatch.tap()
         tapChip("k")
@@ -73,10 +75,8 @@ final class ContinuousPlateAppearanceTests: XCTestCase {
         openTodaysGame()
         let row = app.staticTexts["田中"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        row.press(forDuration: 1.2)
-        let edit = app.buttons["編集"].firstMatch
-        XCTAssertTrue(edit.waitForExistence(timeout: 5))
-        edit.tap()
+        // 長押しに気づかれなかったため、行のタップで編集を開く（#60）。
+        row.tap()
 
         XCTAssertTrue(app.buttons["登録する"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(saveAndNextButton.exists, "編集画面に「保存して次へ」が出ている")
@@ -200,7 +200,8 @@ final class ContinuousPlateAppearanceTests: XCTestCase {
     private func tapChip(_ detail: String) {
         let chip = app.descendants(matching: .any).matching(identifier: "chip-\(detail)").firstMatch
         // isHittable は下部のボタンに隠れていても true になるため、位置で判定する。
-        for _ in 0..<8 where chip.frame.midY > saveAndNextButton.frame.minY {
+        // チップは LazyVGrid の中にあり、画面外ではまだ作られず frame が 0 になるため、存在も見る。
+        for _ in 0..<8 where !chip.exists || chip.frame.midY > saveAndNextButton.frame.minY {
             app.swipeUp(velocity: .slow)
         }
         chip.tap()

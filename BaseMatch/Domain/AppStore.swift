@@ -43,8 +43,11 @@ final class AppStore {
         games.first { $0.id == id }
     }
 
+    /// 試合の流れを追えるよう回の順に並べる。同じ回は入力順、回が未入力なら最後。
     func plateAppearances(gameId: String) -> [PlateAppearance] {
-        plateAppearances.filter { $0.gameId == gameId }
+        plateAppearances
+            .filter { $0.gameId == gameId }
+            .sorted { ($0.inning ?? .max, $0.createdAt) < ($1.inning ?? .max, $1.createdAt) }
     }
 
     func lastRecordedInning(gameId: String) -> Int? {

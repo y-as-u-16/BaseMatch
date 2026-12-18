@@ -708,6 +708,23 @@ struct SeasonSummaryTests {
         #expect(summary.totalRuns == 8)
     }
 
+    @Test("0-0 の試合は試合数に入るが、勝敗には数えない")
+    func scorelessGameIsNotCountedAsDraw() {
+        let summary = SeasonSummary.from(
+            games: [
+                game(id: "g1", year: 2026, home: 5, away: 3),
+                game(id: "g2", year: 2026, home: 0, away: 0),
+            ],
+            plateAppearances: [],
+            pitchingAppearances: [],
+            now: now
+        )
+
+        #expect(summary.games == 2)
+        #expect(summary.wins == 1)
+        #expect(summary.draws == 0)
+    }
+
     @Test("記録がなければ打率 .000 / 防御率 -.--")
     func emptyRecords() {
         let summary = SeasonSummary.from(
@@ -958,6 +975,12 @@ struct BattingOrderTests {
         #expect(GameRecordResult.from(game: game(isMyTeamHome: true, home: 5, away: 3)) == .win)
         #expect(GameRecordResult.from(game: game(isMyTeamHome: false, home: 5, away: 3)) == .loss)
         #expect(GameRecordResult.from(game: game(isMyTeamHome: false, home: 2, away: 2)) == .draw)
+    }
+
+    @Test("得点が 0-0 の試合は引き分けでなく試合中になる")
+    func scorelessGameIsInProgress() {
+        #expect(GameRecordResult.from(game: game(isMyTeamHome: true, home: 0, away: 0)) == .inProgress)
+        #expect(GameRecordResult.from(game: game(isMyTeamHome: true, home: 0, away: 1)) == .loss)
     }
 
     @Test("シーズン集計は先攻の試合も自チーム視点で数える")
