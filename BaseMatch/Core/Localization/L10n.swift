@@ -81,6 +81,7 @@ enum L10n {
 
     static var selectMonthTitle: LocalizedStringResource { t("record.selectMonth") }
     static var jumpToTodayButton: LocalizedStringResource { t("record.jumpToToday") }
+    static var todayLabel: LocalizedStringResource { t("record.today") }
     static var previousMonthTooltip: LocalizedStringResource { t("record.previousMonth") }
     static var nextMonthTooltip: LocalizedStringResource { t("record.nextMonth") }
 
@@ -88,6 +89,7 @@ enum L10n {
     static var createGameTitle: LocalizedStringResource { t("game.create.title") }
     static var editGameTitle: LocalizedStringResource { t("game.edit.title") }
     static var gameDateLabel: LocalizedStringResource { t("game.field.date") }
+    static var gameInfoSection: LocalizedStringResource { t("game.section.info") }
     static var awayTeamNameLabel: LocalizedStringResource { t("game.field.awayTeamName") }
     static var awayTeamNameRequired: LocalizedStringResource { t("game.validation.awayTeamNameRequired") }
     static var scoreRequired: LocalizedStringResource { t("game.validation.scoreRequired") }
@@ -130,6 +132,12 @@ enum L10n {
     static var emptyPlateAppearances: LocalizedStringResource { t("game.detail.emptyPlateAppearances") }
     static var lineScoreTitle: LocalizedStringResource { t("game.detail.lineScore") }
     static var lineScoreTotalHeader: LocalizedStringResource { t("game.detail.lineScoreTotal") }
+    static func lineScoreSpokenInning(_ inning: Int, _ runs: Int) -> LocalizedStringResource {
+        t("game.detail.lineScoreSpokenInning \(inning) \(runs)")
+    }
+    static func lineScoreSpokenRow(_ team: String, _ innings: String, _ total: Int) -> LocalizedStringResource {
+        t("game.detail.lineScoreSpokenRow \(team) \(innings) \(total)")
+    }
     static var pitchingRecordsTitle: LocalizedStringResource { t("game.detail.pitchingRecords") }
     static var emptyPitchingAppearances: LocalizedStringResource { t("game.detail.emptyPitching") }
 

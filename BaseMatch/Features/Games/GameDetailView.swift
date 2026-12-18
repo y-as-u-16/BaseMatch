@@ -23,13 +23,10 @@ struct GameDetailView: View {
                 ContentUnavailableView(L10n.gameNotFound, systemImage: "questionmark.folder")
             }
         }
-        .background(colors.groupedBackground)
+        .appScreenBackground()
         .navigationTitle(L10n.gameDetailTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        // ホームの toolbarBackground(.hidden) が push 先まで伝播する。.automatic だと打ち消せないため .visible を使う。
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(colors.groupedBackground, for: .navigationBar)
         .toolbar {
             if let game = store.game(id: gameId) {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -97,7 +94,7 @@ struct GameDetailView: View {
 
     private func content(for game: Game) -> some View {
         ScrollView {
-            VStack(spacing: 24) {
+            VStack(spacing: Spacing.lg) {
                 GameScoreHeader(game: game, myTeamName: store.teamName(for: game))
 
                 lineScoreSection(for: game)
@@ -105,13 +102,10 @@ struct GameDetailView: View {
                 plateAppearanceSection(gameId: game.id)
                 pitchingSection(gameId: game.id)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
-            .padding(.bottom, 24)
+            .screenContentPadding()
         }
         // Group 側に付けるとスクロールビューまで届かないため、ScrollView に直接指定する。
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(colors.groupedBackground, for: .navigationBar)
+        .appScreenBackground()
         .safeAreaInset(edge: .bottom) {
             GameDetailActionBar(gameId: game.id)
         }
@@ -124,9 +118,7 @@ struct GameDetailView: View {
         let myTeamName = store.teamName(for: game)
 
         if !homeRuns.isEmpty || !awayRuns.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                SectionHeaderBar(title: L10n.lineScoreTitle)
-
+            AppSection(title: L10n.lineScoreTitle) {
                 // ラインスコアは先攻が上段。自チームが先攻なら上下が入れ替わる。
                 LineScoreView(
                     homeName: game.isMyTeamHome ? myTeamName : game.awayTeamName,
@@ -208,7 +200,7 @@ struct GameDetailView: View {
         switch type {
         case .hit: colors.primary
         case .out: colors.lossColor
-        case .walk, .error: colors.gold
+        case .walk, .error: colors.goldText
         }
     }
 }
@@ -226,19 +218,29 @@ private struct GameScoreHeader: View {
 
     var body: some View {
         PrimaryPanel {
-            VStack(spacing: 16) {
-                HStack(spacing: 8) {
-                    metaChip(systemImage: "calendar", label: game.date.slashDateLabel)
-                    metaChip(
-                        systemImage: game.isMyTeamHome ? "2.circle" : "1.circle",
-                        label: String(localized: game.isMyTeamHome
-                            ? L10n.detailMyTeamBattingSecond
-                            : L10n.detailMyTeamBattingFirst)
-                    )
-                    if let location = game.location?.normalizedOptional {
-                        metaChip(systemImage: "mappin.and.ellipse", label: location)
+            VStack(spacing: Spacing.md) {
+                // 横に3つ並ばないと場所が「…」で切れるため、入る並びを上から順に選ぶ。
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.xs) {
+                        dateChip
+                        battingOrderChip
+                        locationChip
+                        Spacer(minLength: 0)
                     }
-                    Spacer(minLength: 0)
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        HStack(spacing: Spacing.xs) {
+                            dateChip
+                            battingOrderChip
+                        }
+                        locationChip
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        dateChip
+                        battingOrderChip
+                        locationChip
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
                 ScoreBoardView(
@@ -254,6 +256,26 @@ private struct GameScoreHeader: View {
         }
     }
 
+    private var dateChip: some View {
+        metaChip(systemImage: "calendar", label: game.date.slashDateLabel)
+    }
+
+    private var battingOrderChip: some View {
+        metaChip(
+            systemImage: game.isMyTeamHome ? "2.circle" : "1.circle",
+            label: String(localized: game.isMyTeamHome
+                ? L10n.detailMyTeamBattingSecond
+                : L10n.detailMyTeamBattingFirst)
+        )
+    }
+
+    @ViewBuilder
+    private var locationChip: some View {
+        if let location = game.location?.normalizedOptional {
+            metaChip(systemImage: "mappin.and.ellipse", label: location)
+        }
+    }
+
     private func metaChip(systemImage: String, label: String) -> some View {
         Label(label, systemImage: systemImage)
             .font(.caption.weight(.medium))
@@ -265,8 +287,8 @@ private struct GameScoreHeader: View {
     }
 }
 
-/// ラインスコア。チーム名と合計は固定し、イニング列だけ横スクロールさせる。
-/// 9回だと横幅が足りず、名前が読めないまま数字だけ流れるのを避ける。
+/// ラインスコア。チーム名と合計の列幅は固定し、残りをイニング列で等分する。
+/// 横スクロールにすると隠れた列に気づかれないため、回数に関わらず一画面に収める。
 private struct LineScoreView: View {
     @Environment(\.appColors) private var colors
 
@@ -275,9 +297,11 @@ private struct LineScoreView: View {
     let awayName: String
     let awayRuns: [Int]
 
-    private static let rowHeight: CGFloat = 28
+    // 行の高さだけ文字サイズに合わせて伸ばす。列幅まで伸ばすと、大きい文字で
+    // 名前と合計が横幅を取り切り、イニングの数字が入らなくなる。
+    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 28
+    private let totalWidth: CGFloat = 40
 
-    /// 9回まではスクロールさせず一画面に収める。隠れた列があると気づかれない。
     private var nameWidth: CGFloat { inningCount <= 7 ? 76 : 60 }
 
     private var inningCount: Int { max(homeRuns.count, awayRuns.count) }
@@ -297,7 +321,22 @@ private struct LineScoreView: View {
 
             totalColumn
         }
-        .cardStyle(padding: 12)
+        .cardStyle(padding: Spacing.sm)
+        // 表のままだと数字が1セルずつ文脈なしに読まれるため、チームごとの1文にまとめる。
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.lineScoreTitle)
+        .accessibilityValue(
+            [spokenRow(name: awayName, runs: awayRuns), spokenRow(name: homeName, runs: homeRuns)]
+                .joined(separator: "\n")
+        )
+    }
+
+    private func spokenRow(name: String, runs: [Int]) -> String {
+        let innings = runs.enumerated().map { index, value in
+            String(localized: L10n.lineScoreSpokenInning(index + 1, value))
+        }
+        let joined = ListFormatter.localizedString(byJoining: innings)
+        return String(localized: L10n.lineScoreSpokenRow(name, joined, runs.reduce(0, +)))
     }
 
     private var teamNameColumn: some View {
@@ -306,7 +345,7 @@ private struct LineScoreView: View {
             nameCell(awayName)
             nameCell(homeName)
         }
-        .padding(.trailing, 8)
+        .padding(.trailing, Spacing.xs)
     }
 
     private func nameCell(_ name: String) -> some View {
@@ -331,8 +370,8 @@ private struct LineScoreView: View {
             totalCell(awayRuns.reduce(0, +))
             totalCell(homeRuns.reduce(0, +))
         }
-        .frame(width: 40)
-        .padding(.leading, 4)
+        .frame(width: totalWidth)
+        .padding(.leading, Spacing.xxs)
     }
 
     private func totalCell(_ total: Int) -> some View {
@@ -340,6 +379,8 @@ private struct LineScoreView: View {
             Text("\(total)")
                 .font(.subheadline.weight(.bold))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .foregroundStyle(colors.primary)
         }
     }
@@ -351,6 +392,8 @@ private struct LineScoreView: View {
                     Text(value)
                         .font(isHeader ? .caption2.weight(.semibold) : .subheadline)
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
                         .foregroundStyle(isHeader ? colors.onSurfaceVariant : colors.onSurface)
                 }
                 .frame(maxWidth: .infinity)
@@ -367,58 +410,40 @@ private struct LineScoreView: View {
 
     private func cell<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
-            .frame(height: Self.rowHeight)
+            .frame(height: rowHeight)
     }
 }
 
 private struct GameDetailActionBar: View {
-    @Environment(\.appColors) private var colors
-
     let gameId: String
 
     var body: some View {
         HStack(spacing: Spacing.sm) {
             NavigationLink(value: GameRoute.plateAppearanceInput(gameId: gameId)) {
-                Label(L10n.addPlateAppearanceButton, systemImage: "figure.baseball")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(colors.onPrimary)
-                    .padding(.horizontal, Spacing.md)
-                    .background(colors.primary, in: .rect(cornerRadius: Radius.medium, style: .continuous))
+                ActionButtonLabel(title: L10n.addPlateAppearanceButton, systemImage: "figure.baseball")
             }
+            .buttonStyle(ActionButtonStyle(isProminent: true))
             .accessibilityIdentifier("addPlateAppearance")
 
             NavigationLink(value: GameRoute.pitchingInput(gameId: gameId)) {
-                Label(L10n.addPitchingButton, systemImage: "chart.line.uptrend.xyaxis")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(colors.primary)
-                    .padding(.horizontal, Spacing.md)
-                    .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: Radius.medium, style: .continuous))
+                ActionButtonLabel(title: L10n.addPitchingButton, systemImage: "chart.line.uptrend.xyaxis")
             }
+            .buttonStyle(ActionButtonStyle())
         }
-        .buttonStyle(.plain)
-        .padding(.horizontal, Spacing.md)
-        .padding(.vertical, Spacing.sm)
-        .background(.bar)
+        .appBottomBar()
     }
 }
 
 private struct RecordSection<Content: View>: View {
-    @Environment(\.appColors) private var colors
-
     let title: LocalizedStringResource
     let count: Int
     let emptyText: LocalizedStringResource
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            HStack(spacing: Spacing.xs) {
-                SectionHeaderBar(title: title)
-                CountBadge(count: count)
-            }
-
+        AppSection(title: title) {
+            CountBadge(count: count)
+        } content: {
             if count == 0 {
                 ContentUnavailableView {
                     Label(emptyText, systemImage: "list.bullet")
@@ -446,6 +471,10 @@ private struct RecordRow: View {
     let trailingTint: Color
     let showsDivider: Bool
 
+    private static let iconWidth: CGFloat = 28
+    /// 区切り線を本文の頭から始める（行の左余白 + アイコン幅 + 間隔）。
+    private static let dividerInset = Spacing.md + iconWidth + Spacing.sm
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: Spacing.sm) {
@@ -453,7 +482,8 @@ private struct RecordRow: View {
                     .font(.body)
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(tint)
-                    .frame(width: 28)
+                    .frame(width: Self.iconWidth)
+                    .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     Text(title)
@@ -465,7 +495,7 @@ private struct RecordRow: View {
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(colors.onSurfaceVariant)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -475,9 +505,8 @@ private struct RecordRow: View {
             .padding(.vertical, Spacing.sm)
 
             if showsDivider {
-                // アイコン幅 28 + 左余白 16 + 間隔 12 に合わせ、本文の頭で区切る。
                 Divider()
-                    .padding(.leading, 56)
+                    .padding(.leading, Self.dividerInset)
             }
         }
     }

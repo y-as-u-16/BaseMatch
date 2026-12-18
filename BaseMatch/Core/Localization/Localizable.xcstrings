@@ -307,6 +307,18 @@
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "今日" } }
       }
     },
+    "game.section.info" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Game Info" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "試合情報" } }
+      }
+    },
+    "record.today" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Today" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "今日" } }
+      }
+    },
     "record.previousMonth" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Previous month" } },
@@ -483,6 +495,18 @@
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "R" } },
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "計" } }
+      }
+    },
+    "game.detail.lineScoreSpokenInning %lld %lld" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Inning %1$lld: %2$lld" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld回 %2$lld点" } }
+      }
+    },
+    "game.detail.lineScoreSpokenRow %@ %@ %lld" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$@: %2$@. Total %3$lld" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "%1$@、%2$@、合計%3$lld点" } }
       }
     },
     "common.create" : {

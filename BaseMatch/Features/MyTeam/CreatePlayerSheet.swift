@@ -26,10 +26,12 @@ struct CreatePlayerSheet: View {
                 } footer: {
                     if let errorMessage {
                         Text(errorMessage)
-                            .foregroundStyle(colors.onErrorContainer)
+                            .foregroundStyle(colors.error)
                     }
                 }
+                .appRowBackground()
             }
+            .appFormStyle()
             .navigationTitle(L10n.addPlayerTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

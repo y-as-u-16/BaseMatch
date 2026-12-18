@@ -12,32 +12,31 @@ struct HomeView: View {
         NavigationStack(path: $path) {
             GeometryReader { proxy in
                 ScrollView {
-                VStack(spacing: Spacing.lg) {
-                    HomeHero(summary: store.seasonSummary, topInset: proxy.safeAreaInsets.top)
-
                     VStack(spacing: Spacing.lg) {
-                        HomePrimaryActions(
-                            onRecord: { path.append(GameRoute.create(date: Date())) },
-                            onStats: { selection = .stats }
-                        )
+                        HomeHero(summary: store.seasonSummary, topInset: proxy.safeAreaInsets.top)
 
-                        if let highlight = store.defaultPlayerHighlight {
-                            HomePlayerHighlightSection(highlight: highlight)
+                        VStack(spacing: Spacing.lg) {
+                            HomePrimaryActions(
+                                onRecord: { path.append(GameRoute.create(date: Date())) },
+                                onStats: { selection = .stats }
+                            )
+
+                            if let highlight = store.defaultPlayerHighlight {
+                                HomePlayerHighlightSection(highlight: highlight)
+                            }
+
+                            HomeRecentGamesSection(games: Array(store.sortedGames.prefix(3)))
                         }
-
-                        HomeRecentGamesSection(games: Array(store.sortedGames.prefix(3)))
+                        .padding(.horizontal, Spacing.md)
                     }
-                    .padding(.horizontal, Spacing.md)
+                    .padding(.bottom, Spacing.lg)
                 }
-                // ignoresSafeArea が下側の安全余白も打ち消すため、タブバー分を内容側で確保する。
-                .padding(.bottom, AppTheme.floatingTabBarInset)
-            }
-                // 画面上端は必ずヒーローの濃色。GeometryReader の初回レイアウトでは
-                // safeAreaInsets が 0 でヒーローが縮み、下地の明色が覗いてしまう。
-                .background(alignment: .top) {
-                    colors.primary
-                        .frame(height: proxy.size.height / 2)
-                        .frame(maxWidth: .infinity)
+                // ステータスバーの文字は常に白（toolbarColorScheme）なので、スクロール後も
+                // その裏だけは深緑で塞ぐ。画面の半分を固定で塗るとカードの後ろに緑が残る。
+                .overlay(alignment: .top) {
+                    colors.primaryFill
+                        .frame(height: proxy.safeAreaInsets.top)
+                        .allowsHitTesting(false)
                 }
                 .background(colors.groupedBackground)
                 // ヒーローの背景だけを端まで伸ばす。前景はセーフエリア分の余白で守る。
@@ -56,6 +55,8 @@ struct HomeView: View {
                 }
             }
             .toolbarBackground(.hidden, for: .navigationBar)
+            // ヒーローは両モードとも深緑なので、ステータスバーの文字を常に白にする。
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .navigationDestination(for: GameRoute.self) { $0.destination() }
             .sheet(isPresented: $isSettingsPresented) {
                 NavigationStack { SettingsView() }
@@ -92,7 +93,7 @@ struct HomeHero: View {
         .frame(maxWidth: .infinity)
         .background {
             // 引き下げ時に隙間が出ないよう、背景だけ上方向へ伸ばす。
-            colors.primary
+            colors.primaryFill
                 .padding(.top, -600)
         }
     }
@@ -201,9 +202,7 @@ struct HomePlayerHighlightSection: View {
     private var isLargeText: Bool { dynamicTypeSize >= .accessibility1 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            SectionHeaderBar(title: L10n.homePlayerSectionTitle)
-
+        AppSection(title: L10n.homePlayerSectionTitle) {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 playerRow
 
@@ -230,6 +229,7 @@ struct HomePlayerHighlightSection: View {
                 .font(.title2)
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(colors.primary)
+                .accessibilityHidden(true)
 
             Text(highlight.playerName)
                 .font(.headline)
@@ -299,7 +299,7 @@ struct HomePlayerHighlightSection: View {
             systemImage: "flame.fill"
         )
         .font(.subheadline.weight(.semibold))
-        .foregroundStyle(colors.gold)
+        .foregroundStyle(colors.goldText)
     }
 
     private func metricColumn(
@@ -333,9 +333,7 @@ struct HomeRecentGamesSection: View {
     let games: [Game]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            SectionHeaderBar(title: L10n.recentGamesTitle)
-
+        AppSection(title: L10n.recentGamesTitle) {
             if games.isEmpty {
                 ContentUnavailableView {
                     Label(L10n.homeEmptyGames, systemImage: "baseball")
@@ -347,8 +345,7 @@ struct HomeRecentGamesSection: View {
                     NavigationLink(value: GameRoute.detail(gameId: game.id)) {
                         GameRecordCard(
                             game: game,
-                            title: cardTitle(for: game),
-                            showsResultAccent: true
+                            title: cardTitle(for: game)
                         )
                     }
                     .buttonStyle(.plain)

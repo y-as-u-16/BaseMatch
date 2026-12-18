@@ -4,17 +4,18 @@ enum AppTheme {
     static let fieldGreen = Color(hex: 0x1B4332)
     static let leatherBrown = Color(hex: 0x5C4033)
     static let stitchRed = Color(hex: 0xC62828)
-    static let baseWhite = Color(hex: 0xFFF8F0)
     static let trophyGold = Color(hex: 0xD4A017)
 
-    /// フローティングタブバーはセーフエリアに含まれないため、スクロール末尾に手動で確保する余白。
-    static let floatingTabBarInset: CGFloat = 88
-
     /// ダークでは fieldGreen が沈んで文字が読めないため、明度を上げた同系色を使う。
-    static let fieldGreenDark = Color(hex: 0x6FC49A)
+    /// 塗りの面には使わない（白文字が載らず、暗い画面から浮く）。面は `fieldGreenSurfaceDark`。
+    static let fieldGreenDark = Color(hex: 0x5CB88A)
+    /// ダークでヒーローやパネルを塗る深緑。白文字で 9:1 を確保しつつ、背景の黒緑と段差を作る。
+    static let fieldGreenSurfaceDark = Color(hex: 0x1D4A36)
     static let leatherBrownDark = Color(hex: 0xC9A98C)
     static let stitchRedDark = Color(hex: 0xFF8A80)
     static let trophyGoldDark = Color(hex: 0xEFC15A)
+    /// trophyGold はライトの白地で 2.4:1 しか取れないため、文字にはこの暗い金を使う。
+    static let trophyGoldText = Color(hex: 0x8A6100)
 }
 
 /// 4pt グリッド。レイアウトの余白はこのトークンだけを使い、直値を書かない。
@@ -43,8 +44,14 @@ enum Radius {
     static let large: CGFloat = 16
 }
 
-/// 役割ベースの配色。背景・文字・区切りはシステム色に委ね、
-/// ブランド5色はアクセントとしてだけ使う（ダークモード対応をシステムに任せるため）。
+enum Layout {
+    /// HIG の最小タップ領域。
+    static let minTapTarget: CGFloat = 44
+}
+
+/// 役割ベースの配色。文字はシステム色に委ね、ブランド色はアクセントと濃色面にだけ使う。
+/// 「文字・アイコン用の primary」と「面を塗る primaryFill」を分けるのが要点で、
+/// ダークで明るい緑を面に塗ると白文字が 2:1 まで落ちて読めなくなる。
 struct AppColors {
     let colorScheme: ColorScheme
 
@@ -52,48 +59,44 @@ struct AppColors {
 
     // MARK: - ブランドアクセント
 
+    /// 文字・アイコン・ボタンの塗りに使う緑。
     var primary: Color { isDark ? AppTheme.fieldGreenDark : AppTheme.fieldGreen }
     var onPrimary: Color { isDark ? Color(hex: 0x062514) : .white }
-    var accent: Color { primary }
 
-    var primaryContainer: Color {
-        isDark ? AppTheme.fieldGreenDark.opacity(0.22) : AppTheme.fieldGreen.opacity(0.12)
-    }
-    var onPrimaryContainer: Color { primary }
+    /// ヒーローやサマリーパネルなど、広い面を塗る深緑。上には `onDark` 系の文字を載せる。
+    var primaryFill: Color { isDark ? AppTheme.fieldGreenSurfaceDark : AppTheme.fieldGreen }
 
     var secondary: Color { isDark ? AppTheme.leatherBrownDark : AppTheme.leatherBrown }
-
     var tertiary: Color { isDark ? AppTheme.stitchRedDark : AppTheme.stitchRed }
-    var tertiaryContainer: Color { tertiary.opacity(isDark ? 0.22 : 0.12) }
-    var onTertiaryContainer: Color { tertiary }
+    var error: Color { tertiary }
 
+    /// 塗り・アイコン用の金。文字には `goldText` を使う。
     var gold: Color { isDark ? AppTheme.trophyGoldDark : AppTheme.trophyGold }
-
+    var goldText: Color { isDark ? AppTheme.trophyGoldDark : AppTheme.trophyGoldText }
     /// gold は明度が高く、白文字ではコントラストが取れない。
     var onGold: Color { Color(hex: 0x3A2A05) }
 
     // MARK: - 勝敗
 
     var winColor: Color { primary }
-    var drawColor: Color { gold }
-    var lossColor: Color { Color(.secondaryLabel) }
+    var drawColor: Color { goldText }
+    /// 半透明のシステム色だと塗りに使ったとき下地が透けて濁るため、不透明のグレーにする。
+    var lossColor: Color { isDark ? Color(hex: 0x9AA29E) : Color(hex: 0x6C6C70) }
 
-    // MARK: - 背景（システム色ベース）
+    // MARK: - 背景
 
     /// ダークのシステム色は純黒背景 + #1C1C1E カードでコントラスト比 1.2:1 しかなく、
     /// 影も純黒背景では効かないためカードが消える。緑寄りの黒で段階を作り直す。
-    var groupedBackground: Color { isDark ? Color(hex: 0x131614) : Color(.systemGroupedBackground) }
-    var cardBackground: Color { isDark ? Color(hex: 0x242926) : Color(.secondarySystemGroupedBackground) }
-    var elevatedBackground: Color { isDark ? Color(hex: 0x323835) : Color(.tertiarySystemGroupedBackground) }
+    var groupedBackground: Color { isDark ? Color(hex: 0x111412) : Color(.systemGroupedBackground) }
+    var cardBackground: Color { isDark ? Color(hex: 0x1F2421) : Color(.secondarySystemGroupedBackground) }
 
-    /// ダークでは影が沈むため、カード上端のハイライト枠で浮きを作る。
-    var cardBorder: Color { isDark ? Color.white.opacity(0.12) : .clear }
-    var cardBorderWidth: CGFloat { isDark ? 0.5 : 0 }
+    /// カード上のステッパーやチップ、背景上の副次ボタンの地。
+    /// システムの tertiarySystemFill は青灰色で緑寄りの面に載ると濁るため、ダークは白の薄塗りにする。
+    var fill: Color { isDark ? Color.white.opacity(0.08) : Color(.tertiarySystemFill) }
 
-    var surface: Color { groupedBackground }
-    var surfaceContainerLowest: Color { cardBackground }
-    var surfaceContainerLow: Color { groupedBackground }
-    var surfaceContainerHighest: Color { Color(.tertiarySystemFill) }
+    /// ダークでは影が沈むため、薄い輪郭線で浮きを作る。強すぎると灰色の縁取りに見える。
+    var cardBorder: Color { isDark ? Color.white.opacity(0.06) : .clear }
+    var cardBorderWidth: CGFloat { isDark ? 1 : 0 }
 
     // MARK: - 文字
 
@@ -103,41 +106,27 @@ struct AppColors {
 
     // MARK: - 区切り
 
-    var outline: Color { Color(.separator) }
     var outlineVariant: Color { Color(.separator).opacity(0.6) }
-
-    // MARK: - エラー
-
-    var errorContainer: Color { tertiary.opacity(isDark ? 0.22 : 0.12) }
-    var onErrorContainer: Color { tertiary }
 
     // MARK: - カレンダー
 
     /// 日本のカレンダー慣習に合わせ、日曜と土曜だけ文字色を変える。
     /// 週の並びは日曜始まりで、index は Calendar の weekday - 1。
+    /// システムの赤・青はライトの白地で 4.5:1 に届かないため、暗めの値を使う。
     func weekdayColor(_ index: Int, default defaultColor: Color) -> Color {
         switch index {
-        case 0: Color(.systemRed)
-        case 6: Color(.systemBlue)
+        case 0: tertiary
+        case 6: isDark ? Color(hex: 0x7FB2FF) : Color(hex: 0x0059C1)
         default: defaultColor
         }
     }
 
-    // MARK: - 濃色面の上の文字
+    // MARK: - 濃色面（primaryFill）の上
 
-    /// ヒーローなどブランド色のベタ塗りに載せる文字。透明度の直書きを防ぐ。
     var onDark: Color { .white }
     var onDarkVariant: Color { .white.opacity(0.8) }
-    var onDarkTertiary: Color { .white.opacity(0.6) }
-
-    /// 濃色面の上に置く区切り・面。
     var onDarkSeparator: Color { .white.opacity(0.2) }
     var onDarkFill: Color { .white.opacity(0.15) }
-
-    var shadow: Color { .black }
-
-    /// カードは影で浮かせず、面の色差で分ける。ダークだけ境界線で輪郭を補う。
-    var cardShadow: Color { .clear }
 }
 
 private struct AppColorsKey: EnvironmentKey {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// ヒーロー／サマリー用の濃色パネル。ブランド色のベタ塗りで、装飾は重ねない。
+/// ヒーロー／サマリー用の濃色パネル。ブランドの深緑で塗り、装飾は重ねない。
 struct PrimaryPanel<Content: View>: View {
     @Environment(\.appColors) private var colors
 
@@ -11,33 +11,63 @@ struct PrimaryPanel<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(colors.primary, in: .rect(cornerRadius: Radius.large, style: .continuous))
+            .background(colors.primaryFill, in: .rect(cornerRadius: Radius.large, style: .continuous))
     }
 }
 
-/// セクション見出し。List/Form の header と同じ重みに揃える。
+/// セクション見出し。カード内のタイトル（headline）より一段大きくして、画面の階層を作る。
 struct SectionHeaderBar: View {
+    @Environment(\.appColors) private var colors
+
     let title: LocalizedStringResource
 
     var body: some View {
         Text(title)
-            .font(.headline)
-            .foregroundStyle(Color(.label))
+            .font(.title3.bold())
+            .foregroundStyle(colors.onSurface)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// 見出しと中身の間隔を全画面で揃えるためのセクション枠。
+struct AppSection<Trailing: View, Content: View>: View {
+    let title: LocalizedStringResource
+    @ViewBuilder var trailing: Trailing
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+                SectionHeaderBar(title: title)
+                trailing
+            }
+            content
+        }
+    }
+}
+
+extension AppSection where Trailing == EmptyView {
+    init(title: LocalizedStringResource, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.trailing = EmptyView()
+        self.content = content()
     }
 }
 
 struct CountBadge: View {
+    @Environment(\.appColors) private var colors
+
     let count: Int
 
     var body: some View {
         Text("\(count)")
             .font(.footnote.weight(.semibold))
             .monospacedDigit()
-            .foregroundStyle(Color(.secondaryLabel))
+            .foregroundStyle(colors.onSurfaceVariant)
             .padding(.horizontal, Spacing.xs)
             .padding(.vertical, Spacing.xxs)
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: Radius.small, style: .continuous))
+            .background(colors.fill, in: .rect(cornerRadius: Radius.small, style: .continuous))
             .contentTransition(.numericText())
             .animation(.smooth, value: count)
     }
@@ -45,27 +75,34 @@ struct CountBadge: View {
 
 /// 勝敗・打席結果などの状態バッジ。画面ごとに散っていた Capsule 実装を集約する。
 struct StatusBadge: View {
+    @Environment(\.appColors) private var colors
+
     let title: LocalizedStringResource
     var tint: Color
-    /// 濃色面に載せるときは、地の色を透かさずベタ塗りにする。
+    var systemImage: String?
+    /// 濃色面に載せるときは、地の色を透かさず白の薄塗りにする。
     var onDarkBackground = false
 
     var body: some View {
-        Text(title)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(onDarkBackground ? Color.white : tint)
-            .padding(.horizontal, Spacing.xs)
-            .padding(.vertical, Spacing.xxs)
-            .background(
-                onDarkBackground ? Color.white.opacity(0.2) : tint.opacity(0.15),
-                in: .rect(cornerRadius: Radius.small, style: .continuous)
-            )
+        HStack(spacing: Spacing.xxs) {
+            if let systemImage {
+                Image(systemName: systemImage)
+                    .accessibilityHidden(true)
+            }
+            Text(title)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(onDarkBackground ? colors.onDark : tint)
+        .padding(.horizontal, Spacing.xs)
+        .padding(.vertical, Spacing.xxs)
+        .background(
+            onDarkBackground ? colors.onDarkFill : tint.opacity(0.15),
+            in: .rect(cornerRadius: Radius.small, style: .continuous)
+        )
     }
 }
 
 struct EmptyStateView: View {
-    @Environment(\.appColors) private var colors
-
     let systemImage: String
     let title: LocalizedStringResource
     var subtitle: LocalizedStringResource?
@@ -82,55 +119,13 @@ struct EmptyStateView: View {
             }
         } actions: {
             if let actionLabel, let action {
-                Button(actionLabel, action: action)
-                    .buttonStyle(.borderedProminent)
-                    .tint(colors.primary)
+                Button(action: action) {
+                    ActionButtonLabel(title: actionLabel)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .buttonStyle(ActionButtonStyle(isProminent: true))
             }
         }
-    }
-}
-
-/// 主要アクション。塗りつぶしの角丸で、押下は不透明度だけで返す。
-struct PrimaryActionButtonStyle: ButtonStyle {
-    @Environment(\.appColors) private var colors
-    @Environment(\.isEnabled) private var isEnabled
-
-    var height: CGFloat = 50
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline)
-            .foregroundStyle(isEnabled ? colors.onPrimary : Color(.tertiaryLabel))
-            .frame(maxWidth: .infinity, minHeight: height)
-            .background(
-                isEnabled ? colors.primary : Color(.tertiarySystemFill),
-                in: .rect(cornerRadius: Radius.medium, style: .continuous)
-            )
-            .contentShape(.rect(cornerRadius: Radius.medium, style: .continuous))
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in pressed }
-    }
-}
-
-/// 副次アクション。面を持たず、文字色だけで主要アクションと差をつける。
-struct SecondaryActionButtonStyle: ButtonStyle {
-    @Environment(\.appColors) private var colors
-    @Environment(\.isEnabled) private var isEnabled
-
-    var height: CGFloat = 50
-    var foreground: Color?
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline)
-            .foregroundStyle(isEnabled ? (foreground ?? colors.primary) : Color(.tertiaryLabel))
-            .frame(maxWidth: .infinity, minHeight: height)
-            .background(
-                Color(.tertiarySystemFill),
-                in: .rect(cornerRadius: Radius.medium, style: .continuous)
-            )
-            .contentShape(.rect(cornerRadius: Radius.medium, style: .continuous))
-            .opacity(configuration.isPressed ? 0.85 : 1)
     }
 }
 
@@ -170,10 +165,7 @@ struct CounterRow: View {
         }
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, Spacing.xs)
-        .background(
-            Color(.tertiarySystemFill),
-            in: .rect(cornerRadius: Radius.medium, style: .continuous)
-        )
+        .background(colors.fill, in: .rect(cornerRadius: Radius.medium, style: .continuous))
         .sensoryFeedback(.selection, trigger: tapCount)
     }
 
@@ -185,7 +177,7 @@ struct CounterRow: View {
             Image(systemName: systemImage)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(colors.primary)
-                .frame(width: 44, height: 44)
+                .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
@@ -241,6 +233,8 @@ struct SelectionChip: View {
     let title: LocalizedStringResource
     var systemImage: String?
     var tint: Color?
+    /// 明るい tint（金など）の上では onPrimary の白が読めないため、文字色を差し替える。
+    var selectedForeground: Color?
     let isSelected: Bool
     let action: () -> Void
 
@@ -255,12 +249,12 @@ struct SelectionChip: View {
                 Text(title)
                     .font(.subheadline.weight(isSelected ? .semibold : .regular))
             }
-            .foregroundStyle(isSelected ? colors.onPrimary : colors.onSurface)
+            .foregroundStyle(isSelected ? (selectedForeground ?? colors.onPrimary) : colors.onSurface)
             .padding(.horizontal, Spacing.sm)
             .padding(.vertical, Spacing.xs)
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: Layout.minTapTarget)
             .background(
-                isSelected ? activeTint : Color(.tertiarySystemFill),
+                isSelected ? activeTint : colors.fill,
                 in: .rect(cornerRadius: Radius.small, style: .continuous)
             )
             .contentShape(.rect(cornerRadius: Radius.small, style: .continuous))
@@ -282,44 +276,53 @@ struct ActionButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Spacing.xxs) {
-                if let systemImage {
-                    Image(systemName: systemImage)
-                }
-                Text(title)
-            }
-            .font(.subheadline.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 44)
+            ActionButtonLabel(title: title, systemImage: systemImage)
         }
         .buttonStyle(ActionButtonStyle(isProminent: isProminent, tint: tint ?? colors.primary))
     }
 }
 
-private struct ActionButtonStyle: ButtonStyle {
+/// ActionButton の中身。NavigationLink を同じ見た目にするときにも使う。
+struct ActionButtonLabel: View {
+    let title: LocalizedStringResource
+    var systemImage: String?
+
+    var body: some View {
+        HStack(spacing: Spacing.xxs) {
+            if let systemImage {
+                Image(systemName: systemImage)
+                    .accessibilityHidden(true)
+            }
+            Text(title)
+        }
+        .font(.subheadline.weight(.semibold))
+        .frame(maxWidth: .infinity, minHeight: Layout.minTapTarget)
+    }
+}
+
+/// 塗りの主要アクションと、薄塗りの副次アクション。Button と NavigationLink の両方に当てる。
+struct ActionButtonStyle: ButtonStyle {
     @Environment(\.appColors) private var colors
     @Environment(\.isEnabled) private var isEnabled
 
-    let isProminent: Bool
-    let tint: Color
+    var isProminent = false
+    var tint: Color?
 
     func makeBody(configuration: Configuration) -> some View {
+        let activeTint = tint ?? colors.primary
         let foreground: Color = if !isEnabled {
-            Color(.tertiaryLabel)
+            colors.onSurfaceTertiary
         } else if isProminent {
             colors.onPrimary
         } else {
-            tint
+            activeTint
         }
+        let background: Color = isProminent && isEnabled ? activeTint : colors.fill
 
         return configuration.label
             .foregroundStyle(foreground)
             .padding(.horizontal, Spacing.md)
-            .background(
-                isProminent
-                    ? (isEnabled ? tint : Color(.tertiarySystemFill))
-                    : Color(.tertiarySystemFill),
-                in: .rect(cornerRadius: Radius.medium, style: .continuous)
-            )
+            .background(background, in: .rect(cornerRadius: Radius.medium, style: .continuous))
             .contentShape(.rect(cornerRadius: Radius.medium, style: .continuous))
             .opacity(configuration.isPressed ? 0.85 : 1)
             .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in pressed }
@@ -420,6 +423,82 @@ extension View {
     }
 }
 
+/// 画面の地とナビバーを同じ色にする。ホームの toolbarBackground(.hidden) は push 先まで伝播し、
+/// .automatic では打ち消せないため .visible を明示する。
+private struct AppScreenBackgroundModifier: ViewModifier {
+    @Environment(\.appColors) private var colors
+
+    func body(content: Content) -> some View {
+        content
+            .background(colors.groupedBackground.ignoresSafeArea())
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarBackground(colors.groupedBackground, for: .navigationBar)
+    }
+}
+
+/// Form / List をカード画面と同じ地・同じセル色にする。システム既定のままだと
+/// ダークで純黒と #1C1C1E になり、緑寄りの黒のカード画面と別アプリのように見える。
+/// ナビバーの背景は指定しない。シートの大タイトルに toolbarBackground(.visible) を
+/// 付けると、タイトルが描かれなくなる（iOS 26 で確認）。push 先は appScreenBackground を併用する。
+private struct AppFormStyleModifier: ViewModifier {
+    @Environment(\.appColors) private var colors
+
+    func body(content: Content) -> some View {
+        content
+            .scrollContentBackground(.hidden)
+            .background(colors.groupedBackground.ignoresSafeArea())
+            .presentationBackground(colors.groupedBackground)
+    }
+}
+
+private struct AppRowBackgroundModifier: ViewModifier {
+    @Environment(\.appColors) private var colors
+
+    func body(content: Content) -> some View {
+        content.listRowBackground(colors.cardBackground)
+    }
+}
+
+/// 画面下に固定するアクションの帯。ナビバーと同じ不透明の地にし、区切り線で本文と分ける。
+private struct AppBottomBarModifier: ViewModifier {
+    @Environment(\.appColors) private var colors
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, Spacing.md)
+            .padding(.vertical, Spacing.sm)
+            .frame(maxWidth: .infinity)
+            .background(colors.groupedBackground)
+            .overlay(alignment: .top) { Divider() }
+    }
+}
+
+extension View {
+    func appScreenBackground() -> some View {
+        modifier(AppScreenBackgroundModifier())
+    }
+
+    func appFormStyle() -> some View {
+        modifier(AppFormStyleModifier())
+    }
+
+    /// Section ごとに付ける。Form 全体に付けてもセルには届かない。
+    func appRowBackground() -> some View {
+        modifier(AppRowBackgroundModifier())
+    }
+
+    func appBottomBar() -> some View {
+        modifier(AppBottomBarModifier())
+    }
+
+    /// スクロール画面の中身の外周。画面ごとに上 0〜12・下 0〜24 とばらついていたのを揃える。
+    func screenContentPadding() -> some View {
+        padding(.horizontal, Spacing.md)
+            .padding(.top, Spacing.sm)
+            .padding(.bottom, Spacing.lg)
+    }
+}
+
 /// 登録済みの選手と過去に入力した名前から選ぶメニュー。
 /// 直接入力も残すため、TextField は置き換えず横に並べる。
 struct PlayerPickerMenu: View {
@@ -440,7 +519,7 @@ struct PlayerPickerMenu: View {
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(colors.primary)
-                    .frame(width: 44, height: 44)
+                    .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
                     .contentShape(.rect)
             }
             .accessibilityLabel(L10n.playerSectionTitle)

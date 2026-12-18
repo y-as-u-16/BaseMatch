@@ -54,9 +54,9 @@ enum GameRecordResult {
 
     func color(_ colors: AppColors) -> Color {
         switch self {
-        case .win: colors.primary
-        case .draw: colors.tertiary
-        case .loss: colors.outline
+        case .win: colors.winColor
+        case .draw: colors.drawColor
+        case .loss: colors.lossColor
         }
     }
 }
@@ -67,19 +67,12 @@ struct GameRecordCard: View {
 
     let game: Game
     let title: String
-    var showsResultAccent = false
 
     private var myTeamScore: Int { game.myTeamScore ?? 0 }
     private var opponentScore: Int { game.opponentScore ?? 0 }
     private var result: GameRecordResult { .from(game: game) }
 
-    private var badgeTint: Color {
-        switch result {
-        case .win: return colors.winColor
-        case .draw: return colors.drawColor
-        case .loss: return colors.lossColor
-        }
-    }
+    private var badgeTint: Color { result.color(colors) }
 
     /// 負けは中立色のため、強く出すと画面が濁る。効いている結果だけ濃く出す。
     private var accentStrength: Double {
@@ -87,8 +80,8 @@ struct GameRecordCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            HStack(spacing: Spacing.xs) {
                 Text(game.date.slashDateLabel)
                     .font(.caption)
                     .monospacedDigit()
@@ -100,7 +93,8 @@ struct GameRecordCard: View {
 
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(colors.onSurfaceTertiary)
+                    .foregroundStyle(colors.onSurfaceVariant)
+                    .accessibilityHidden(true)
             }
 
             Text(title)
@@ -128,12 +122,10 @@ struct GameRecordCard: View {
         .cardStyle()
         // 勝敗はバッジの文字でも示すため、この帯は色だけに依存しない補助。
         .overlay(alignment: .leading) {
-            if showsResultAccent {
-                Rectangle()
-                    .fill(badgeTint)
-                    .frame(width: 4)
-                    .opacity(accentStrength)
-            }
+            Rectangle()
+                .fill(badgeTint)
+                .frame(width: Spacing.xxs)
+                .opacity(accentStrength)
         }
         .clipShape(.rect(cornerRadius: Radius.medium, style: .continuous))
         .contentShape(.rect(cornerRadius: Radius.medium, style: .continuous))

@@ -35,9 +35,10 @@ struct StatsView: View {
                     }
                 }
             }
-            .background(colors.groupedBackground)
+            .appScreenBackground()
             .navigationTitle(L10n.statsTitle)
-            .navigationBarTitleDisplayMode(.large)
+            // 記録タブと揃える（記録タブはツールバーの「+」の位置の都合で inline）。
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 
@@ -52,16 +53,18 @@ struct StatsView: View {
         let pitchingRows = stats.pitching.filter { playerFilter == nil || $0.playerName == playerFilter }
 
         return ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.md) {
-                StatsPeriodSelector(
-                    period: $period,
-                    availableMonths: availableMonths(store.games)
-                )
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                VStack(spacing: Spacing.xs) {
+                    StatsPeriodSelector(
+                        period: $period,
+                        availableMonths: availableMonths(store.games)
+                    )
 
-                PlayerFilterSelector(
-                    selected: $playerFilter,
-                    candidates: recordedPlayerNames
-                )
+                    PlayerFilterSelector(
+                        selected: $playerFilter,
+                        candidates: recordedPlayerNames
+                    )
+                }
 
                 statsSection(title: L10n.battingStatsTitle, isEmpty: battingRows.isEmpty, emptyLabel: L10n.noBattingStatsLabel) {
                     ForEach(battingRows) { row in
@@ -93,10 +96,8 @@ struct StatsView: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .screenContentPadding()
         }
-        .contentMargins(.bottom, AppTheme.floatingTabBarInset, for: .scrollContent)
     }
 
     @ViewBuilder
@@ -106,9 +107,7 @@ struct StatsView: View {
         emptyLabel: LocalizedStringResource,
         @ViewBuilder rows: () -> some View
     ) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            SectionHeaderBar(title: title)
-
+        AppSection(title: title) {
             if isEmpty {
                 ContentUnavailableView {
                     Label(emptyLabel, systemImage: "chart.bar")
@@ -140,18 +139,20 @@ private struct FilterMenuLabel: View {
     var body: some View {
         HStack(spacing: Spacing.xxs) {
             Image(systemName: systemImage)
+                .accessibilityHidden(true)
             Text(title)
                 .font(.subheadline.weight(isActive ? .semibold : .regular))
                 .lineLimit(1)
             Image(systemName: "chevron.up.chevron.down")
                 .font(.caption2.weight(.semibold))
+                .accessibilityHidden(true)
         }
         .foregroundStyle(isActive ? colors.onPrimary : colors.onSurface)
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, Spacing.xs)
-        .frame(maxWidth: .infinity, minHeight: 44)
+        .frame(maxWidth: .infinity, minHeight: Layout.minTapTarget)
         .background(
-            isActive ? colors.primary : Color(.tertiarySystemFill),
+            isActive ? colors.primary : colors.fill,
             in: .rect(cornerRadius: Radius.small, style: .continuous)
         )
         .contentShape(.rect(cornerRadius: Radius.small, style: .continuous))
@@ -221,7 +222,7 @@ private struct StatsPlayerCard: View {
     private var isAccessibilitySize: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             Text(playerName)
                 .font(.headline)
                 .foregroundStyle(colors.onSurface)
@@ -313,6 +314,7 @@ private struct PlayerFilterSelector: View {
                         isActive: selected != nil
                     )
                 }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("playerFilter")
             }
             .sensoryFeedback(.selection, trigger: selected)

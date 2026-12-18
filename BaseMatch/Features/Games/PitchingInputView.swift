@@ -52,9 +52,7 @@ struct PitchingInputView: View {
         .navigationTitle(isEditMode ? L10n.editPitchingTitle : L10n.pitchingInputTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        // ホームの toolbarBackground(.hidden) が push 先まで伝播する。.automatic だと打ち消せないため .visible を使う。
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(colors.groupedBackground, for: .navigationBar)
+        .appScreenBackground()
         .onAppear(perform: populateIfNeeded)
         .alert(alertMessage ?? "", isPresented: isAlertPresented) {
             Button(L10n.cancelButton, role: .cancel) {}
@@ -70,7 +68,6 @@ struct PitchingInputView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(colors.groupedBackground)
     }
 
     private var formBody: some View {
@@ -81,12 +78,10 @@ struct PitchingInputView: View {
                 inningsCard
                 counterGrid
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
-            .padding(.bottom, 24)
+            .screenContentPadding()
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(colors.groupedBackground)
+        .appScreenBackground()
         .safeAreaInset(edge: .bottom) { saveBar }
     }
 
@@ -128,9 +123,9 @@ struct PitchingInputView: View {
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .foregroundStyle(colors.onDarkVariant)
-                .lineLimit(1)
+                .lineLimit(2)
                 .minimumScaleFactor(0.7)
-                .padding(.top, 4)
+                .padding(.top, Spacing.xxs)
             }
             .frame(maxWidth: .infinity)
             .animation(.smooth, value: outsPitched)
@@ -144,6 +139,7 @@ struct PitchingInputView: View {
             Image(systemName: "person")
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(colors.primary)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(L10n.pitcherNameLabel)
@@ -162,7 +158,7 @@ struct PitchingInputView: View {
     }
 
     private var inningsCard: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.sm) {
             CounterRow(
                 label: L10n.pitchingInningsLabel,
                 valueLabel: L10n.inningsFromOuts(outsPitched),
@@ -171,7 +167,7 @@ struct PitchingInputView: View {
                 onIncrease: { outsPitched = clampOuts(outsPitched + 1) }
             )
 
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.xs) {
                 ActionButton(title: L10n.addOneThirdInningButton) {
                     outsPitched = clampOuts(outsPitched + 1)
                 }
@@ -188,8 +184,8 @@ struct PitchingInputView: View {
 
     private var counterGrid: some View {
         LazyVGrid(
-            columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
-            spacing: 12
+            columns: [GridItem(.flexible(), spacing: Spacing.sm), GridItem(.flexible(), spacing: Spacing.sm)],
+            spacing: Spacing.sm
         ) {
             ForEach(counters, id: \.systemImage) { counter in
                 CompactCounterCard(
@@ -219,9 +215,7 @@ struct PitchingInputView: View {
             isProminent: true,
             action: save
         )
-        .padding(.horizontal, 16)
-        .padding(.vertical, Spacing.sm)
-        .background(.bar)
+        .appBottomBar()
     }
 
     private func clampOuts(_ value: Int) -> Int {
@@ -327,11 +321,7 @@ private struct CompactCounterCard: View {
         }
         .padding(.horizontal, Spacing.xs)
         .padding(.vertical, Spacing.sm)
-        .frame(maxWidth: .infinity)
-        .background(
-            colors.cardBackground,
-            in: .rect(cornerRadius: Radius.medium, style: .continuous)
-        )
+        .cardStyle(padding: 0)
         .sensoryFeedback(.selection, trigger: tapCount)
     }
 
@@ -343,7 +333,7 @@ private struct CompactCounterCard: View {
             Image(systemName: systemImage)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(colors.primary)
-                .frame(width: 44, height: 44)
+                .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)

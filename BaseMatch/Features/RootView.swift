@@ -52,7 +52,7 @@ struct SplashView: View {
 
     var body: some View {
         ZStack {
-            colors.primary
+            colors.primaryFill
                 .ignoresSafeArea()
 
             Image("SplashLogo")
@@ -77,7 +77,9 @@ struct MainTabView: View {
 
     var body: some View {
         tabs
-            .tint(colors.primary)
+            // 外観ごとに色を持つ AccentColor アセットに任せる。固定の Color を渡すと、
+            // UIKit 由来のメニューや Picker が外観の切り替えに追随しない。
+            .tint(.accentColor)
             .sensoryFeedback(.selection, trigger: selection)
     }
 
