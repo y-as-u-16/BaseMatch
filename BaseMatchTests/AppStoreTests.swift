@@ -1,4 +1,5 @@
 import Foundation
+import SQLite3
 import SwiftData
 import Testing
 
@@ -58,22 +59,37 @@ struct AppStorePlateAppearanceTests {
         #expect(store.lastRecordedInning(gameId: "g3") == nil)
     }
 
-    @Test("打席の保存に失敗したら nil を返し、保存し直しても二重にならない状態へ戻す")
-    func failedSaveLeavesNothingPending() throws {
+    @Test("打席の保存に失敗したら nil を返し、やり直しても1件だけ保存される")
+    func retryAfterFailedSaveStoresOnce() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appending(path: "test.store")
-        let gameId = try makeStoredGame(at: url)
-
-        let readOnly = ModelConfiguration(schema: Self.schema, url: url, allowsSave: false)
-        let context = ModelContext(
-            try ModelContainer(for: Self.schema, configurations: readOnly)
-        )
+        let context = try makeContext(storedAt: url)
+        let game = Game(date: Date(), myTeamId: "t1", awayTeamName: "相手")
+        context.insert(game)
+        try context.save()
         let store = AppStore(context: context)
         store.load()
 
-        let saved = store.addPlateAppearance(
+        // 表が無い状態にして、保存を確実に失敗させる。
+        try execute("ALTER TABLE ZPLATEAPPEARANCE RENAME TO HIDDEN", at: url)
+        let failed = addPlateAppearance(to: store, gameId: game.id)
+        try execute("ALTER TABLE HIDDEN RENAME TO ZPLATEAPPEARANCE", at: url)
+
+        #expect(failed == nil)
+        #expect(store.errorMessage != nil)
+
+        let retried = addPlateAppearance(to: store, gameId: game.id)
+
+        #expect(retried != nil)
+        #expect(store.plateAppearances.count == 1)
+        let stored = try makeContext(storedAt: url).fetch(FetchDescriptor<PlateAppearance>())
+        #expect(stored.count == 1)
+    }
+
+    private func addPlateAppearance(to store: AppStore, gameId: String) -> PlateAppearance? {
+        store.addPlateAppearance(
             gameId: gameId,
             batterName: "田中",
             resultType: .hit,
@@ -81,20 +97,17 @@ struct AppStorePlateAppearanceTests {
             inning: 1,
             rbi: 0
         )
-
-        #expect(saved == nil)
-        #expect(store.errorMessage != nil)
-        #expect(try context.fetch(FetchDescriptor<PlateAppearance>()).isEmpty)
     }
 
-    private func makeStoredGame(at url: URL) throws -> String {
+    private func makeContext(storedAt url: URL) throws -> ModelContext {
         let configuration = ModelConfiguration(schema: Self.schema, url: url)
-        let context = ModelContext(
-            try ModelContainer(for: Self.schema, configurations: configuration)
-        )
-        let game = Game(date: Date(), myTeamId: "t1", awayTeamName: "相手")
-        context.insert(game)
-        try context.save()
-        return game.id
+        return ModelContext(try ModelContainer(for: Self.schema, configurations: configuration))
+    }
+
+    private func execute(_ sql: String, at url: URL) throws {
+        var database: OpaquePointer?
+        defer { sqlite3_close(database) }
+        try #require(sqlite3_open(url.path, &database) == SQLITE_OK)
+        try #require(sqlite3_exec(database, sql, nil, nil, nil) == SQLITE_OK)
     }
 }
