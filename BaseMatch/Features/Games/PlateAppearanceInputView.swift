@@ -4,16 +4,20 @@ struct PlateAppearanceInputView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.appColors) private var colors
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private static let topAnchor = "top"
 
     private let gameId: String?
     private let editRecordId: String?
 
-    @State private var batterName = String(localized: L10n.defaultPlayerName)
-    @State private var inning = 1
-    @State private var rbi = 0
-    @State private var selected: PlateAppearanceResultOption?
+    @State private var draft = PlateAppearanceDraft(
+        batterName: String(localized: L10n.defaultPlayerName)
+    )
     @State private var alertMessage: LocalizedStringResource?
     @State private var isPopulated = false
+    @State private var savedMessage: LocalizedStringResource?
 
     init(gameId: String) {
         self.gameId = gameId
@@ -26,6 +30,12 @@ struct PlateAppearanceInputView: View {
     }
 
     private var isEditMode: Bool { editRecordId != nil }
+
+    /// 縦持ちの横並びだと、この大きさから「保存して次へ」が折り返す。
+    /// 横持ちは高さが足りず幅が余るため、縦に積まない。
+    private var isStackedSaveBar: Bool {
+        dynamicTypeSize >= .xxLarge && verticalSizeClass != .compact
+    }
 
     private var editingRecord: PlateAppearance? {
         editRecordId.flatMap { store.plateAppearance(id: $0) }
@@ -70,9 +80,17 @@ struct PlateAppearanceInputView: View {
     }
 
     private var formBody: some View {
+        ScrollViewReader { proxy in
+            formContent
+                .safeAreaInset(edge: .bottom) { saveBar(scrollProxy: proxy) }
+        }
+    }
+
+    private var formContent: some View {
         ScrollView {
             VStack(spacing: Spacing.md) {
                 summaryHeader
+                    .id(Self.topAnchor)
                 batterCard
                 resultSection(
                     title: L10n.hitSectionTitle,
@@ -96,7 +114,6 @@ struct PlateAppearanceInputView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(colors.groupedBackground)
-        .safeAreaInset(edge: .bottom) { saveBar }
     }
 
     private var isAlertPresented: Binding<Bool> {
@@ -109,7 +126,7 @@ struct PlateAppearanceInputView: View {
     private var summaryHeader: some View {
         PrimaryPanel {
             VStack(spacing: Spacing.xxs) {
-                if let selected {
+                if let selected = draft.selected {
                     Text(selected.detail.localizedLabel)
                         .font(.title2.weight(.bold))
                         .fontDesign(.rounded)
@@ -126,9 +143,9 @@ struct PlateAppearanceInputView: View {
                 }
 
                 Text(L10n.plateAppearanceSummary(
-                    inning,
-                    String(localized: selected?.detail.localizedLabel ?? L10n.notSelectedLabel),
-                    rbi
+                    draft.inning,
+                    String(localized: draft.selected?.detail.localizedLabel ?? L10n.notSelectedLabel),
+                    draft.rbi
                 ))
                 .font(.footnote)
                 .monospacedDigit()
@@ -139,9 +156,9 @@ struct PlateAppearanceInputView: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .animation(.smooth, value: selected)
-        .animation(.smooth, value: inning)
-        .animation(.smooth, value: rbi)
+        .animation(.smooth, value: draft.selected)
+        .animation(.smooth, value: draft.inning)
+        .animation(.smooth, value: draft.rbi)
     }
 
     private var batterCard: some View {
@@ -156,13 +173,13 @@ struct PlateAppearanceInputView: View {
                         .font(.caption)
                         .foregroundStyle(colors.onSurfaceVariant)
 
-                    TextField(String(localized: L10n.batterNameLabel), text: $batterName)
+                    TextField(String(localized: L10n.batterNameLabel), text: $draft.batterName)
                         .font(.body)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 }
 
-                PlayerPickerMenu(candidates: candidates) { batterName = $0 }
+                PlayerPickerMenu(candidates: candidates) { draft.batterName = $0 }
             }
             .padding(.vertical, 4)
 
@@ -170,16 +187,16 @@ struct PlateAppearanceInputView: View {
 
             CounterRow(
                 label: L10n.inningLabel,
-                valueLabel: L10n.inningsShort(inning),
-                onDecrease: { inning = max(1, inning - 1) },
-                onIncrease: { inning = min(99, inning + 1) }
+                valueLabel: L10n.inningsShort(draft.inning),
+                onDecrease: { draft.inning = max(1, draft.inning - 1) },
+                onIncrease: { draft.inning = min(99, draft.inning + 1) }
             )
 
             CounterRow(
                 label: L10n.rbiLabel,
-                valueLabel: "\(rbi)",
-                onDecrease: { rbi = max(0, rbi - 1) },
-                onIncrease: { rbi = min(99, rbi + 1) }
+                valueLabel: "\(draft.rbi)",
+                onDecrease: { draft.rbi = max(0, draft.rbi - 1) },
+                onIncrease: { draft.rbi = min(99, draft.rbi + 1) }
             )
         }
         .cardStyle()
@@ -202,8 +219,11 @@ struct PlateAppearanceInputView: View {
                         title: option.detail.localizedLabel,
                         systemImage: option.detail.systemImage,
                         tint: tint,
-                        isSelected: selected == option,
-                        action: { selected = option }
+                        isSelected: draft.selected == option,
+                        action: {
+                            draft.selected = option
+                            savedMessage = nil
+                        }
                     )
                     .accessibilityIdentifier("chip-\(option.detail.rawValue)")
                 }
@@ -211,35 +231,71 @@ struct PlateAppearanceInputView: View {
         }
     }
 
-    private var saveBar: some View {
+    private func saveBar(scrollProxy: ScrollViewProxy) -> some View {
+        VStack(spacing: Spacing.xs) {
+            if let savedMessage {
+                Label {
+                    Text(savedMessage)
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill")
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(colors.primary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+            }
+
+            if isEditMode {
+                saveButton
+            } else if isStackedSaveBar {
+                VStack(spacing: Spacing.xs) { newRecordButtons(scrollProxy: scrollProxy) }
+            } else {
+                HStack(spacing: Spacing.xs) { newRecordButtons(scrollProxy: scrollProxy) }
+            }
+        }
+        .disabled(draft.selected == nil)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(.bar)
+        .animation(.smooth, value: savedMessage)
+    }
+
+    private var saveButton: some View {
         ActionButton(
             title: L10n.saveButton,
             systemImage: "checkmark",
             isProminent: true,
             action: save
         )
-        .disabled(selected == nil)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(.bar)
+    }
+
+    @ViewBuilder
+    private func newRecordButtons(scrollProxy: ScrollViewProxy) -> some View {
+        ActionButton(title: L10n.saveAndNextButton, systemImage: "arrow.right") {
+            saveAndNext(scrollProxy: scrollProxy)
+        }
+        .accessibilityIdentifier("saveAndNext")
+        saveButton
     }
 
     private func populateIfNeeded() {
         guard !isPopulated else { return }
 
-        if let record = editingRecord {
+        if isEditMode {
+            guard let record = editingRecord else { return }
             isPopulated = true
-            batterName = record.batterName
-            inning = record.inning ?? 1
-            rbi = record.rbi ?? 0
-            selected = PlateAppearanceResultOption.all.first { $0.detail == record.resultDetail }
+            draft.batterName = record.batterName
+            draft.inning = record.inning ?? 1
+            draft.rbi = record.rbi ?? 0
+            draft.selected = PlateAppearanceResultOption.all.first { $0.detail == record.resultDetail }
             return
         }
 
+        isPopulated = true
+        draft.inning = gameId.flatMap { store.lastRecordedInning(gameId: $0) } ?? 1
         // 新規入力はデフォルト選手から始める。毎回選び直させない。
         if let name = defaultName {
-            isPopulated = true
-            batterName = name
+            draft.batterName = name
         }
     }
 
@@ -248,13 +304,48 @@ struct PlateAppearanceInputView: View {
         return store.defaultPlayerName(myTeamId: myTeamId)
     }
 
-    private func save() {
-        guard let selected else { return }
-        let name = batterName.trimmed
+    private func validatedBatterName() -> String? {
+        let name = draft.batterName.trimmed
         guard !name.isEmpty else {
             alertMessage = L10n.playerNameRequired
+            return nil
+        }
+        return name
+    }
+
+    private func saveAndNext(scrollProxy: ScrollViewProxy) {
+        guard let gameId, let result = draft.selected, let name = validatedBatterName() else { return }
+
+        let saved = store.addPlateAppearance(
+            gameId: gameId,
+            batterName: name,
+            resultType: result.type,
+            resultDetail: result.detail,
+            inning: draft.inning,
+            rbi: draft.rbi
+        )
+        guard saved != nil else {
+            alertMessage = store.errorMessage.map { LocalizedStringResource(stringLiteral: $0) }
             return
         }
+
+        draft = draft.next()
+
+        let message = L10n.plateAppearanceSaved(name, String(localized: result.detail.localizedLabel))
+        savedMessage = message
+        announce(message)
+        withAnimation(.smooth) { scrollProxy.scrollTo(Self.topAnchor, anchor: .top) }
+    }
+
+    private func announce(_ message: LocalizedStringResource) {
+        var announcement = AttributedString(localized: message)
+        // 押したボタンが無効になったときの読み上げに割り込まれないようにする。
+        announcement.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(announcement).post()
+    }
+
+    private func save() {
+        guard let selected = draft.selected, let name = validatedBatterName() else { return }
 
         if let editRecordId {
             store.updatePlateAppearance(
@@ -262,8 +353,8 @@ struct PlateAppearanceInputView: View {
                 batterName: name,
                 resultType: selected.type,
                 resultDetail: selected.detail,
-                inning: inning,
-                rbi: rbi
+                inning: draft.inning,
+                rbi: draft.rbi
             )
         } else if let gameId {
             store.addPlateAppearance(
@@ -271,8 +362,8 @@ struct PlateAppearanceInputView: View {
                 batterName: name,
                 resultType: selected.type,
                 resultDetail: selected.detail,
-                inning: inning,
-                rbi: rbi
+                inning: draft.inning,
+                rbi: draft.rbi
             )
         }
         dismiss()

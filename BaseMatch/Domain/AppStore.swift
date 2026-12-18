@@ -47,6 +47,10 @@ final class AppStore {
         plateAppearances.filter { $0.gameId == gameId }
     }
 
+    func lastRecordedInning(gameId: String) -> Int? {
+        plateAppearances(gameId: gameId).max { $0.createdAt < $1.createdAt }?.inning
+    }
+
     func pitchingAppearances(gameId: String) -> [PitchingAppearance] {
         pitchingAppearances.filter { $0.gameId == gameId }
     }

@@ -155,6 +155,11 @@ enum L10n {
     static var outSectionTitle: LocalizedStringResource { t("pa.section.out") }
     static var onBaseSectionTitle: LocalizedStringResource { t("pa.section.onBase") }
     static var saveButton: LocalizedStringResource { t("common.save") }
+    static var saveAndNextButton: LocalizedStringResource { t("pa.saveAndNext") }
+
+    static func plateAppearanceSaved(_ batter: String, _ result: String) -> LocalizedStringResource {
+        t("pa.saved \(batter) \(result)")
+    }
 
     static func plateAppearanceSummary(_ inning: Int, _ result: String, _ rbi: Int) -> LocalizedStringResource {
         t("pa.summary \(inning) \(result) \(rbi)")
