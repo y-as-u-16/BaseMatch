@@ -77,6 +77,7 @@ enum L10n {
 
     static var gameResultWin: LocalizedStringResource { t("game.result.win") }
     static var gameResultDraw: LocalizedStringResource { t("game.result.draw") }
+    static var gameResultInProgress: LocalizedStringResource { t("game.result.inProgress") }
     static var gameResultLoss: LocalizedStringResource { t("game.result.loss") }
 
     static var selectMonthTitle: LocalizedStringResource { t("record.selectMonth") }
@@ -184,7 +185,6 @@ enum L10n {
     static var homeRunsAllowedLabel: LocalizedStringResource { t("pitching.field.homeRunsAllowed") }
     static var pitchingInningsLabel: LocalizedStringResource { t("pitching.field.innings") }
     static var addOneThirdInningButton: LocalizedStringResource { t("pitching.button.addOneThird") }
-    static var addOneInningButton: LocalizedStringResource { t("pitching.button.addOneInning") }
     static var resetOneInningButton: LocalizedStringResource { t("pitching.button.resetOneInning") }
 
     static func pitchingInputSummary(_ innings: String, _ runs: Int, _ earnedRuns: Int) -> LocalizedStringResource {

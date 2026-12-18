@@ -289,6 +289,12 @@
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "引き分け" } }
       }
     },
+    "game.result.inProgress" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "In progress" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "試合中" } }
+      }
+    },
     "game.result.loss" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Loss" } },
@@ -541,14 +547,14 @@
     },
     "game.detail.addPlateAppearance" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "At Bat" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "打席" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add At Bat" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "打席を追加" } }
       }
     },
     "game.detail.addPitching" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pitching" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "投手" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add Pitching" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "投手を追加" } }
       }
     },
     "game.detail.plateAppearances" : {
@@ -735,12 +741,6 @@
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "+0.1 IP" } },
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "+1/3回" } }
-      }
-    },
-    "pitching.button.addOneInning" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "+1 IP" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "+1回" } }
       }
     },
     "pitching.button.resetOneInning" : {

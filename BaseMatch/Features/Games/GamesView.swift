@@ -56,6 +56,7 @@ struct GamesView: View {
                 }
             }
         }
+        .opensCreatedGame(in: $path)
     }
 
     private func changeMonth(by offset: Int) {
@@ -64,15 +65,22 @@ struct GamesView: View {
             return
         }
         focusedMonth = next.monthKey
-        // 移行元と同じく、月移動で選択日もその月の 1 日へ追随させる。
-        selectedDate = focusedMonth
+        selectedDate = initialSelection(in: focusedMonth)
     }
 
     private func jumpToMonth(_ month: Date) {
         withAnimation(.smooth) {
             focusedMonth = month.monthKey
-            selectedDate = focusedMonth
+            selectedDate = initialSelection(in: focusedMonth)
         }
+    }
+
+    private func initialSelection(in month: Date) -> Date {
+        CalendarSelection.initialDate(
+            inMonthStartingAt: month,
+            today: Date(),
+            gameDays: gameCountsByDate.keys
+        )
     }
 }
 

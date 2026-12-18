@@ -163,16 +163,14 @@ struct PitchingInputView: View {
                 label: L10n.pitchingInningsLabel,
                 valueLabel: L10n.inningsFromOuts(outsPitched),
                 valueWidth: 88,
-                onDecrease: { outsPitched = clampOuts(outsPitched - 1) },
-                onIncrease: { outsPitched = clampOuts(outsPitched + 1) }
+                // ＋－は 1 回ずつ。1/3 回刻みだと下の「+1/3回」と同じ動きで、5 回まで遠い（#60）。
+                onDecrease: { outsPitched = PitchingInputRules.decreasedOuts(outsPitched) },
+                onIncrease: { outsPitched = PitchingInputRules.increasedOuts(outsPitched) }
             )
 
             HStack(spacing: Spacing.xs) {
                 ActionButton(title: L10n.addOneThirdInningButton) {
                     outsPitched = clampOuts(outsPitched + 1)
-                }
-                ActionButton(title: L10n.addOneInningButton) {
-                    outsPitched = clampOuts(outsPitched + 3)
                 }
                 ActionButton(title: L10n.resetOneInningButton) {
                     outsPitched = 3
@@ -199,13 +197,28 @@ struct PitchingInputView: View {
 
     private var counters: [(label: LocalizedStringResource, systemImage: String, value: Binding<Int>)] {
         [
-            (L10n.runsLabel, "arrow.down.circle", $runs),
-            (L10n.earnedRunsLabel, "exclamationmark.circle", $earnedRuns),
+            (L10n.runsLabel, "arrow.down.circle", runsBinding),
+            (L10n.earnedRunsLabel, "exclamationmark.circle", earnedRunsBinding),
             (L10n.hitsAllowedLabel, "baseball", $hitsAllowed),
             (L10n.walksAllowedLabel, "figure.walk", $walks),
             (L10n.strikeoutsLabel, "xmark.circle", $strikeouts),
             (L10n.homeRunsAllowedLabel, "baseball.fill", $homeRunsAllowed),
         ]
+    }
+
+    // onChange で連動させると、矛盾した既存記録を開いただけで両方が発火し、値が入れ替わる。
+    private var runsBinding: Binding<Int> {
+        Binding(
+            get: { runs },
+            set: { (runs, earnedRuns) = PitchingInputRules.settingRuns($0, earnedRuns: earnedRuns) }
+        )
+    }
+
+    private var earnedRunsBinding: Binding<Int> {
+        Binding(
+            get: { earnedRuns },
+            set: { (runs, earnedRuns) = PitchingInputRules.settingEarnedRuns($0, runs: runs) }
+        )
     }
 
     private var saveBar: some View {
@@ -219,7 +232,7 @@ struct PitchingInputView: View {
     }
 
     private func clampOuts(_ value: Int) -> Int {
-        min(max(value, 1), 99)
+        min(max(value, 1), PitchingInputRules.maxOuts)
     }
 
     private func save() {

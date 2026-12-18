@@ -4,6 +4,7 @@ struct CreateGameView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.appColors) private var colors
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openCreatedGame) private var openCreatedGame
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let editGameId: String?
@@ -487,7 +488,11 @@ struct CreateGameView: View {
                     away: padded.away
                 )
             }
-            dismiss()
+            if let openCreatedGame {
+                openCreatedGame(created.id)
+            } else {
+                dismiss()
+            }
         }
     }
 

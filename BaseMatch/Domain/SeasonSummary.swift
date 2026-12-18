@@ -36,7 +36,9 @@ struct SeasonSummary: Equatable, Sendable {
             let mine = game.myTeamScore ?? 0
             let opponent = game.opponentScore ?? 0
             totalRuns += mine
-            if mine > opponent {
+            if game.isScoreless {
+                continue
+            } else if mine > opponent {
                 wins += 1
             } else if mine < opponent {
                 losses += 1

@@ -62,6 +62,7 @@ struct HomeView: View {
                 NavigationStack { SettingsView() }
             }
         }
+        .opensCreatedGame(in: $path)
     }
 }
 

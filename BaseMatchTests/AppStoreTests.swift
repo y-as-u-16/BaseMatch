@@ -46,6 +46,25 @@ struct AppStorePlateAppearanceTests {
         #expect(store.lastRecordedInning(gameId: "g1") == 3)
     }
 
+    @Test("打席は回の順に並び、同じ回は入力順、回が未入力のものは最後")
+    func plateAppearancesAreOrderedByInning() throws {
+        let context = try makeInMemoryContext()
+        insert(context, gameId: "g1", inning: 5, minutesLater: 1)
+        insert(context, gameId: "g1", inning: nil, minutesLater: 2)
+        insert(context, gameId: "g1", inning: 3, minutesLater: 4)
+        insert(context, gameId: "g1", inning: 3, minutesLater: 3)
+        try context.save()
+        let store = AppStore(context: context)
+        store.load()
+
+        let ordered = store.plateAppearances(gameId: "g1")
+
+        #expect(ordered.map(\.inning) == [3, 3, 5, nil])
+        #expect(ordered.prefix(2).map(\.createdAt) == [
+            Date(timeIntervalSince1970: 3 * 60), Date(timeIntervalSince1970: 4 * 60),
+        ])
+    }
+
     @Test("ほかの試合の打席は見ない")
     func lastInningIgnoresOtherGames() throws {
         let context = try makeInMemoryContext()

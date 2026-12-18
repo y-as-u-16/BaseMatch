@@ -94,16 +94,17 @@ struct PlateAppearanceInputView: View {
                     options: PlateAppearanceResultOption.hitOptions,
                     tint: colors.primary
                 )
-                resultSection(
-                    title: L10n.outSectionTitle,
-                    options: PlateAppearanceResultOption.outOptions,
-                    tint: colors.lossColor
-                )
+                // 四球はよく出るのに、アウトの 8 個の下だとスクロールしないと押せないため上に置く。
                 resultSection(
                     title: L10n.onBaseSectionTitle,
                     options: PlateAppearanceResultOption.onBaseOptions,
                     tint: colors.gold,
                     selectedForeground: colors.onGold
+                )
+                resultSection(
+                    title: L10n.outSectionTitle,
+                    options: PlateAppearanceResultOption.outOptions,
+                    tint: colors.lossColor
                 )
             }
             .screenContentPadding()
@@ -192,7 +193,7 @@ struct PlateAppearanceInputView: View {
             CounterRow(
                 label: L10n.rbiLabel,
                 valueLabel: "\(draft.rbi)",
-                onDecrease: { draft.rbi = max(0, draft.rbi - 1) },
+                onDecrease: { draft.decreaseRBI() },
                 onIncrease: { draft.rbi = min(99, draft.rbi + 1) }
             )
         }
@@ -218,7 +219,7 @@ struct PlateAppearanceInputView: View {
                         selectedForeground: selectedForeground,
                         isSelected: draft.selected == option,
                         action: {
-                            draft.selected = option
+                            draft.select(option)
                             savedMessage = nil
                         }
                     )
@@ -325,7 +326,7 @@ struct PlateAppearanceInputView: View {
             return
         }
 
-        draft = draft.next()
+        draft = draft.next(roster: candidates)
 
         let message = L10n.plateAppearanceSaved(name, String(localized: result.detail.localizedLabel))
         savedMessage = message

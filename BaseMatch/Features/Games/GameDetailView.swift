@@ -138,6 +138,7 @@ struct GameDetailView: View {
             emptyText: L10n.emptyPlateAppearances
         ) {
             ForEach(Array(appearances.enumerated()), id: \.element.id) { index, appearance in
+                NavigationLink(value: GameRoute.plateAppearanceEdit(recordId: appearance.id)) {
                 RecordRow(
                     systemImage: appearance.resultDetail.systemImage,
                     tint: resultTint(for: appearance.resultType),
@@ -150,6 +151,8 @@ struct GameDetailView: View {
                     trailingTint: resultTint(for: appearance.resultType),
                     showsDivider: index < appearances.count - 1
                 )
+                }
+                .buttonStyle(.plain)
                 // RecordSection は List ではなく VStack のため swipeActions が使えない。
                 .contextMenu {
                     NavigationLink(value: GameRoute.plateAppearanceEdit(recordId: appearance.id)) {
@@ -171,6 +174,7 @@ struct GameDetailView: View {
             emptyText: L10n.emptyPitchingAppearances
         ) {
             ForEach(Array(appearances.enumerated()), id: \.element.id) { index, appearance in
+                NavigationLink(value: GameRoute.pitchingEdit(recordId: appearance.id)) {
                 RecordRow(
                     systemImage: "figure.baseball",
                     tint: colors.secondary,
@@ -184,6 +188,8 @@ struct GameDetailView: View {
                     trailingTint: colors.secondary,
                     showsDivider: index < appearances.count - 1
                 )
+                }
+                .buttonStyle(.plain)
                 .contextMenu {
                     NavigationLink(value: GameRoute.pitchingEdit(recordId: appearance.id)) {
                         Label(L10n.editButton, systemImage: "pencil")
@@ -418,19 +424,26 @@ private struct GameDetailActionBar: View {
     let gameId: String
 
     var body: some View {
-        HStack(spacing: Spacing.sm) {
-            NavigationLink(value: GameRoute.plateAppearanceInput(gameId: gameId)) {
-                ActionButtonLabel(title: L10n.addPlateAppearanceButton, systemImage: "figure.baseball")
-            }
-            .buttonStyle(ActionButtonStyle(isProminent: true))
-            .accessibilityIdentifier("addPlateAppearance")
-
-            NavigationLink(value: GameRoute.pitchingInput(gameId: gameId)) {
-                ActionButtonLabel(title: L10n.addPitchingButton, systemImage: "chart.line.uptrend.xyaxis")
-            }
-            .buttonStyle(ActionButtonStyle())
+        // 大きい文字では 2 つが横に入りきらず、折り返して高さがそろわなくなるため縦に積む。
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.sm) { buttons }
+            VStack(spacing: Spacing.xs) { buttons }
         }
         .appBottomBar()
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        NavigationLink(value: GameRoute.plateAppearanceInput(gameId: gameId)) {
+            ActionButtonLabel(title: L10n.addPlateAppearanceButton, systemImage: "plus")
+        }
+        .buttonStyle(ActionButtonStyle(isProminent: true))
+        .accessibilityIdentifier("addPlateAppearance")
+
+        NavigationLink(value: GameRoute.pitchingInput(gameId: gameId)) {
+            ActionButtonLabel(title: L10n.addPitchingButton, systemImage: "plus")
+        }
+        .buttonStyle(ActionButtonStyle())
     }
 }
 
@@ -500,9 +513,15 @@ private struct RecordRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 StatusBadge(title: trailing, tint: trailingTint)
+
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(colors.onSurfaceTertiary)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, Spacing.md)
             .padding(.vertical, Spacing.sm)
+            .contentShape(.rect)
 
             if showsDivider {
                 Divider()
