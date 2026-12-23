@@ -27,8 +27,8 @@ extension ModelContext {
         }
     }
 
-    /// rollback 直後の最初の fetch は、対象の型によらず巻き戻し前の値を返す（iOS 26.5 で確認）。
-    /// 元の失敗を伝えることを優先し、ここでの失敗は無視する。
+    /// iOS 26.5 では rollback 直後の最初の fetch が巻き戻し前の値を返す（27 では起きない）。
+    /// どの型を読んでも解消するため、件数の少ない MyTeam を空読みする。
     private func discardStaleFetchResult() {
         var descriptor = FetchDescriptor<MyTeam>()
         descriptor.fetchLimit = 1
