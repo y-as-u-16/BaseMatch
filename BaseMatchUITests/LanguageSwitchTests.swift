@@ -4,7 +4,7 @@ import XCTest
 final class LanguageSwitchTests: XCTestCase {
     private var app: XCUIApplication!
 
-    private let japaneseText = "[ぁ-んァ-ヶ一-龠]"
+    private let japaneseText = "[ぁ-んァ-ヶ一-龠、]"
     /// OPS などの略語と「vs」は日本語表示でも使うため、3文字以上で小文字を含む語だけを見る。
     private let englishText = "[A-Za-z][a-z]{2,}|MY TEAM|OPPONENT"
 
@@ -89,6 +89,12 @@ final class LanguageSwitchTests: XCTestCase {
         choice.tap()
         let doneButton = app.buttons[done].firstMatch
         XCTAssertTrue(doneButton.waitForExistence(timeout: 5), "設定画面の言語が変わらない")
+        Thread.sleep(forTimeInterval: 1)
+        if done == "Done" {
+            assertCurrentScreen("設定", hasNoText: japaneseText, ignoring: japaneseDemoNames)
+        } else {
+            assertCurrentScreen("設定", hasNoText: englishText, ignoring: englishDemoNames)
+        }
         doneButton.tap()
         XCTAssertTrue(doneButton.waitForNonExistence(timeout: 5), "設定画面が閉じない")
     }
@@ -132,7 +138,9 @@ final class LanguageSwitchTests: XCTestCase {
     /// 画像やスクロールバーの読み上げは OS が付ける文言なので対象にしない。
     private func visibleLabels(in element: any XCUIElementSnapshot) -> [String] {
         let isAppText = [.staticText, .button, .navigationBar].contains(element.elementType)
+        let spokenValue = element.value as? String
         return (isAppText ? [element.label] : [])
+            + [spokenValue].compactMap { $0 }
             + element.children.flatMap { visibleLabels(in: $0) }
     }
 }

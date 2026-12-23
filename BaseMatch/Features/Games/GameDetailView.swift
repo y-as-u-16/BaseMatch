@@ -297,6 +297,7 @@ private struct GameScoreHeader: View {
 /// 横スクロールにすると隠れた列に気づかれないため、回数に関わらず一画面に収める。
 private struct LineScoreView: View {
     @Environment(\.appColors) private var colors
+    @Environment(\.locale) private var locale
 
     let homeName: String
     let homeRuns: [Int]
@@ -341,7 +342,7 @@ private struct LineScoreView: View {
         let innings = runs.enumerated().map { index, value in
             String(localized: L10n.lineScoreSpokenInning(index + 1, value))
         }
-        let joined = ListFormatter.localizedString(byJoining: innings)
+        let joined = innings.formatted(.list(type: .and).locale(locale))
         return String(localized: L10n.lineScoreSpokenRow(name, joined, runs.reduce(0, +)))
     }
 

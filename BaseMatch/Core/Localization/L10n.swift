@@ -3,14 +3,13 @@ import Foundation
 /// 年は桁区切りを付けたくないため、ロケール依存の数値整形を避けて文字列で渡す。
 private func plainNumber(_ value: Int) -> String { String(value) }
 
-/// 設定で選ばれた言語。nil なら端末設定に従う。
-///
-/// ただのグローバル変数だと SwiftUI が変更に気付けず、`String(localized:)` で組み立てた
-/// 文言が古い言語のまま残る。L10n を読んだ View が必ず再描画されるよう監視対象にする。
+/// `@Observable` にしないと SwiftUI が言語の変更に気付けず、`String(localized:)` で
+/// 組み立てた文言が前の言語のまま画面に残る。
 @Observable
 final class L10nLanguage {
     static let shared = L10nLanguage()
 
+    /// nil なら端末設定に従う。
     var overrideLocale: Locale?
 
     private init() {}

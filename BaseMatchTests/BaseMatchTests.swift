@@ -59,6 +59,8 @@ struct L10nLocaleTests {
 struct AppSettingsTests {
     @Test("言語を変えると L10n に反映される")
     func changingLanguageUpdatesL10n() {
+        let original = L10nLanguage.shared.overrideLocale
+        defer { L10nLanguage.shared.overrideLocale = original }
         let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
         let settings = AppSettings(defaults: defaults)
 
