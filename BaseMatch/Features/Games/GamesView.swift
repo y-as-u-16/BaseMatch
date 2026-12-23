@@ -198,6 +198,7 @@ private struct CalendarMonthHeader: View {
 
 private struct CalendarMonthGrid: View {
     @Environment(\.appColors) private var colors
+    @Environment(\.locale) private var locale
 
     let month: Date
     let selectedDate: Date
@@ -205,11 +206,11 @@ private struct CalendarMonthGrid: View {
     let onSelect: (Date) -> Void
 
     /// グリッドが日曜始まり固定のため、日曜始まりで並ぶ標準シンボルをそのまま使う。
-    private static let weekdayLabels: [String] = {
+    private var weekdayLabels: [String] {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = .current
+        calendar.locale = locale
         return calendar.veryShortStandaloneWeekdaySymbols
-    }()
+    }
 
     /// 日曜始まりの 7 列に揃えるため、前後の空きは nil で埋める。
     private var days: [Date?] {
@@ -229,7 +230,7 @@ private struct CalendarMonthGrid: View {
     var body: some View {
         VStack(spacing: Spacing.xxs) {
             HStack(spacing: 0) {
-                ForEach(Array(Self.weekdayLabels.enumerated()), id: \.offset) { index, label in
+                ForEach(Array(weekdayLabels.enumerated()), id: \.offset) { index, label in
                     Text(label)
                         .font(.caption)
                         .foregroundStyle(Self.weekdayColor(index, colors: colors))
