@@ -9,6 +9,8 @@ struct CreateGameView: View {
 
     private let editGameId: String?
 
+    /// 作成ボタンを続けて押されても1試合に収まるよう、画面を開いた時点で決めておく。
+    @State private var newGameId = UUID().uuidString
     @State private var selectedDate: Date
     @State private var selectedMyTeamId: String?
     @State private var awayTeamName = ""
@@ -471,6 +473,7 @@ struct CreateGameView: View {
             dismiss()
         } else {
             let created = store.createGame(
+                id: newGameId,
                 date: selectedDate,
                 myTeamId: myTeamId,
                 awayTeamName: trimmedAwayTeam,

@@ -200,7 +200,7 @@ struct SaveFailureTests {
 
     private func createGame(in store: AppStore) -> Game? {
         store.createGame(
-            date: Date(), myTeamId: "team", awayTeamName: "新しい相手", location: nil,
+            id: "draft", date: Date(), myTeamId: "team", awayTeamName: "新しい相手", location: nil,
             innings: 7, homeScore: 0, awayScore: 0, isMyTeamHome: true
         )
     }

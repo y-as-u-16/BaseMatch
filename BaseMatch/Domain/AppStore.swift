@@ -179,6 +179,7 @@ final class AppStore {
 
     @discardableResult
     func createGame(
+        id: String,
         date: Date,
         myTeamId: String,
         awayTeamName: String,
@@ -190,6 +191,7 @@ final class AppStore {
     ) -> Game? {
         perform {
             let game = try gameRepository.createGame(
+                id: id,
                 date: date,
                 myTeamId: myTeamId,
                 awayTeamName: awayTeamName,

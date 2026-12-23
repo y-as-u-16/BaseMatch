@@ -27,8 +27,11 @@ struct GameRepository {
         return try context.fetch(descriptor).first
     }
 
+    /// 作成済みの `id` を渡すと、新しく作らずその試合を返す。作成ボタンの連打で
+    /// 二重登録しないよう、入力画面ごとに決めた `id` を渡す。
     @discardableResult
     func createGame(
+        id: String = UUID().uuidString,
         date: Date,
         myTeamId: String,
         awayTeamName: String,
@@ -46,7 +49,10 @@ struct GameRepository {
             awayScore: awayScore
         )
 
+        if let created = try game(id: id) { return created }
+
         let game = Game(
+            id: id,
             date: date,
             location: location?.normalizedOptional,
             myTeamId: myTeamId,
