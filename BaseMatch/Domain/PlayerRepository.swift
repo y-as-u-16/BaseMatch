@@ -44,8 +44,7 @@ struct PlayerRepository {
             isDefault: existing.isEmpty,
             displayOrder: (existing.map(\.displayOrder).max() ?? -1) + 1
         )
-        context.insert(player)
-        try context.save()
+        try context.saveOrRollback { context.insert(player) }
         return player
     }
 
@@ -57,12 +56,13 @@ struct PlayerRepository {
         }
 
         let oldName = player.name
-        player.name = trimmed
+        try context.saveOrRollback {
+            player.name = trimmed
 
-        if oldName != trimmed {
-            try renameInRecords(from: oldName, to: trimmed, myTeamId: myTeamId)
+            if oldName != trimmed {
+                try renameInRecords(from: oldName, to: trimmed, myTeamId: myTeamId)
+            }
         }
-        try context.save()
     }
 
     /// 名簿からは消すが、チームの通算成績が変わらないよう記録は残す。
@@ -71,15 +71,14 @@ struct PlayerRepository {
         descriptor.fetchLimit = 1
         guard let player = try context.fetch(descriptor).first else { return }
 
-        let myTeamId = player.myTeamId
-        let wasDefault = player.isDefault
-        context.delete(player)
-        try context.save()
-
         // デフォルトが居ないと入力のたびに選ばせることになる。
-        if wasDefault, let next = try players(myTeamId: myTeamId).first {
-            next.isDefault = true
-            try context.save()
+        let successor = player.isDefault
+            ? try players(myTeamId: player.myTeamId).first { $0.id != id }
+            : nil
+
+        try context.saveOrRollback {
+            successor?.isDefault = true
+            context.delete(player)
         }
     }
 
@@ -89,11 +88,12 @@ struct PlayerRepository {
             throw AppError.notFound("選手が見つかりません")
         }
 
-        for player in teamPlayers where player.isDefault {
-            player.isDefault = false
+        try context.saveOrRollback {
+            for player in teamPlayers where player.isDefault {
+                player.isDefault = false
+            }
+            target.isDefault = true
         }
-        target.isDefault = true
-        try context.save()
     }
 
     private func validatedName(

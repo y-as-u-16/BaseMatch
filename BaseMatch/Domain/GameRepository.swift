@@ -56,8 +56,7 @@ struct GameRepository {
             innings: innings,
             isMyTeamHome: isMyTeamHome
         )
-        context.insert(game)
-        try context.save()
+        try context.saveOrRollback { context.insert(game) }
         return game
     }
 
@@ -85,15 +84,16 @@ struct GameRepository {
             throw AppError.notFound("試合が見つかりません")
         }
 
-        game.date = date
-        game.location = location?.normalizedOptional
-        game.myTeamId = myTeamId
-        game.awayTeamName = awayTeamName.trimmed
-        game.innings = innings
-        game.homeScore = homeScore
-        game.awayScore = awayScore
-        game.isMyTeamHome = isMyTeamHome
-        try context.save()
+        try context.saveOrRollback {
+            game.date = date
+            game.location = location?.normalizedOptional
+            game.myTeamId = myTeamId
+            game.awayTeamName = awayTeamName.trimmed
+            game.innings = innings
+            game.homeScore = homeScore
+            game.awayScore = awayScore
+            game.isMyTeamHome = isMyTeamHome
+        }
         return game
     }
 
@@ -122,14 +122,7 @@ struct GameRepository {
             resultDetail: resultDetail,
             rbi: rbi
         )
-        context.insert(appearance)
-        do {
-            try context.save()
-        } catch {
-            // 未保存の打席が残ると、入力し直したときに二重で保存される。
-            context.rollback()
-            throw error
-        }
+        try context.saveOrRollback { context.insert(appearance) }
         return appearance
     }
 
@@ -168,8 +161,7 @@ struct GameRepository {
             strikeouts: strikeouts,
             homeRunsAllowed: homeRunsAllowed
         )
-        context.insert(appearance)
-        try context.save()
+        try context.saveOrRollback { context.insert(appearance) }
         return appearance
     }
 
@@ -195,23 +187,24 @@ struct GameRepository {
             throw AppError.notFound("試合が見つかりません")
         }
 
-        try context.delete(model: InningScore.self, where: #Predicate { $0.gameId == gameId })
+        try context.saveOrRollback {
+            try context.deleteOnSave(InningScore.self, where: #Predicate { $0.gameId == gameId })
 
-        for (index, runs) in home.enumerated() {
-            context.insert(
-                InningScore(gameId: gameId, inning: index + 1, isHome: true, runs: runs)
-            )
-        }
-        for (index, runs) in away.enumerated() {
-            context.insert(
-                InningScore(gameId: gameId, inning: index + 1, isHome: false, runs: runs)
-            )
-        }
+            for (index, runs) in home.enumerated() {
+                context.insert(
+                    InningScore(gameId: gameId, inning: index + 1, isHome: true, runs: runs)
+                )
+            }
+            for (index, runs) in away.enumerated() {
+                context.insert(
+                    InningScore(gameId: gameId, inning: index + 1, isHome: false, runs: runs)
+                )
+            }
 
-        // 合計は必ずイニング別から導く。二重管理を避けるため手入力は受け付けない。
-        game.homeScore = home.reduce(0, +)
-        game.awayScore = away.reduce(0, +)
-        try context.save()
+            // 合計は必ずイニング別から導く。二重管理を避けるため手入力は受け付けない。
+            game.homeScore = home.reduce(0, +)
+            game.awayScore = away.reduce(0, +)
+        }
     }
 
     func updatePlateAppearance(
@@ -230,12 +223,13 @@ struct GameRepository {
             throw AppError.notFound("打席記録が見つかりません")
         }
 
-        record.batterName = batterName.trimmed
-        record.resultType = resultType
-        record.resultDetail = resultDetail
-        record.inning = inning
-        record.rbi = rbi
-        try context.save()
+        try context.saveOrRollback {
+            record.batterName = batterName.trimmed
+            record.resultType = resultType
+            record.resultDetail = resultDetail
+            record.inning = inning
+            record.rbi = rbi
+        }
     }
 
     func updatePitchingAppearance(
@@ -266,37 +260,44 @@ struct GameRepository {
             throw AppError.notFound("投球記録が見つかりません")
         }
 
-        record.pitcherName = pitcherName.trimmed
-        record.outsPitched = outsPitched
-        record.runs = runs
-        record.earnedRuns = earnedRuns
-        record.hitsAllowed = hitsAllowed
-        record.walks = walks
-        record.strikeouts = strikeouts
-        record.homeRunsAllowed = homeRunsAllowed
-        try context.save()
+        try context.saveOrRollback {
+            record.pitcherName = pitcherName.trimmed
+            record.outsPitched = outsPitched
+            record.runs = runs
+            record.earnedRuns = earnedRuns
+            record.hitsAllowed = hitsAllowed
+            record.walks = walks
+            record.strikeouts = strikeouts
+            record.homeRunsAllowed = homeRunsAllowed
+        }
+    }
+
+    func deleteGame(id: String) throws {
+        guard let game = try game(id: id) else { return }
+        try context.saveOrRollback { try deleteWithoutSaving(game) }
     }
 
     /// 子レコードは `gameId` の手動外部キーで繋がっており `@Relationship` が無い。
     /// deleteRule を書く場所が無いため、ここで明示的に消す。
-    func deleteGame(id: String) throws {
-        guard let game = try game(id: id) else { return }
-
-        try context.delete(model: PlateAppearance.self, where: #Predicate { $0.gameId == id })
-        try context.delete(model: PitchingAppearance.self, where: #Predicate { $0.gameId == id })
-        try context.delete(model: InningScore.self, where: #Predicate { $0.gameId == id })
+    /// 保存は呼び出し側が `saveOrRollback` でまとめて行う。
+    func deleteWithoutSaving(_ game: Game) throws {
+        let id = game.id
+        try context.deleteOnSave(PlateAppearance.self, where: #Predicate { $0.gameId == id })
+        try context.deleteOnSave(PitchingAppearance.self, where: #Predicate { $0.gameId == id })
+        try context.deleteOnSave(InningScore.self, where: #Predicate { $0.gameId == id })
         context.delete(game)
-        try context.save()
     }
 
     func deletePlateAppearance(id: String) throws {
-        try context.delete(model: PlateAppearance.self, where: #Predicate { $0.id == id })
-        try context.save()
+        try context.saveOrRollback {
+            try context.deleteOnSave(PlateAppearance.self, where: #Predicate { $0.id == id })
+        }
     }
 
     func deletePitchingAppearance(id: String) throws {
-        try context.delete(model: PitchingAppearance.self, where: #Predicate { $0.id == id })
-        try context.save()
+        try context.saveOrRollback {
+            try context.deleteOnSave(PitchingAppearance.self, where: #Predicate { $0.id == id })
+        }
     }
 
     private func validatePlateAppearance(
