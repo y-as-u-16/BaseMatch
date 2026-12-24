@@ -47,6 +47,20 @@ struct MetricView: View {
     }
 }
 
+/// `MetricView` の横並び。大きい文字では数字が入りきらないため縦に積む。
+struct MetricRow<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let layout = dynamicTypeSize >= .xxxLarge
+            ? AnyLayout(VStackLayout(spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(alignment: .lastTextBaseline))
+        layout { content }
+    }
+}
+
 /// 標準の Stepper に、大きめの数字を添えた行。
 struct CountStepper: View {
     let label: LocalizedStringResource

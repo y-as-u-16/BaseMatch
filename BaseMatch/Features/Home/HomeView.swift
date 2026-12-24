@@ -87,7 +87,7 @@ struct HomeView: View {
             }
 
             Section {
-                HStack(alignment: .lastTextBaseline) {
+                MetricRow {
                     MetricView(
                         value: String(localized: L10n.seasonRecordLabel(
                             summary.wins, summary.losses, summary.draws
@@ -110,7 +110,7 @@ struct HomeView: View {
                 Section {
                     ForEach(recentGames) { game in
                         NavigationLink(value: GameRoute.detail(gameId: game.id)) {
-                            GameRow(game: game)
+                            GameRow(game: game, teamName: store.rowTeamName(for: game))
                         }
                         .accessibilityIdentifier("recentGameCard")
                     }
@@ -142,7 +142,7 @@ private struct PlayerHighlightSection: View {
                     }
                 }
 
-                HStack(alignment: .lastTextBaseline) {
+                MetricRow {
                     MetricView(value: highlight.batting.averageLabel, label: L10n.seasonAverageMetricLabel)
                     MetricView(value: "\(highlight.batting.hits)", label: L10n.homePlayerHitsLabel)
                     MetricView(value: "\(highlight.batting.hr)", label: L10n.homePlayerHomeRunsLabel)

@@ -77,7 +77,7 @@ struct GamesView: View {
 
     private func gameLink(_ game: Game) -> some View {
         NavigationLink(value: GameRoute.detail(gameId: game.id)) {
-            GameRow(game: game)
+            GameRow(game: game, teamName: store.rowTeamName(for: game), detail: .location)
         }
         .accessibilityIdentifier("gameCard")
         .swipeActions { deleteButton(for: game) }

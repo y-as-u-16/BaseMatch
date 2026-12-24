@@ -42,8 +42,8 @@ final class ContinuousPlateAppearanceTests: XCTestCase {
         app.buttons["登録する"].firstMatch.tap()
 
         XCTAssertTrue(addButton.waitForExistence(timeout: 5), "「登録する」で画面が閉じない")
-        XCTAssertTrue(app.staticTexts["一番"].waitForExistence(timeout: 5), "1打席目が無い")
-        XCTAssertTrue(app.staticTexts["二番"].waitForExistence(timeout: 5), "2打席目が無い")
+        XCTAssertTrue(scrollToBatter("一番"), "1打席目が無い")
+        XCTAssertTrue(scrollToBatter("二番"), "2打席目が無い")
 
         addButton.tap()
         XCTAssertTrue(batterField.waitForExistence(timeout: 5))

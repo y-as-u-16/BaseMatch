@@ -263,8 +263,8 @@ enum L10n {
             ? t("game.detail.batterLineRbi \(hits) \(atBats) \(rbi)")
             : t("game.detail.batterLine \(hits) \(atBats)")
     }
-    static func pitcherLine(hits: Int, earnedRuns: Int, walks: Int, strikeouts: Int) -> LocalizedStringResource {
-        t("game.detail.pitcherLine \(hits) \(earnedRuns) \(walks) \(strikeouts)")
+    static func pitcherLine(hits: Int, runs: Int, earnedRuns: Int, walks: Int, strikeouts: Int) -> LocalizedStringResource {
+        t("game.detail.pitcherLine \(hits) \(runs) \(earnedRuns) \(walks) \(strikeouts)")
     }
     static func inningsPitched(_ innings: String) -> LocalizedStringResource {
         t("game.detail.inningsPitched \(innings)")

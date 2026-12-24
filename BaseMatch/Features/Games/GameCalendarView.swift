@@ -15,7 +15,7 @@ struct GameCalendarView: UIViewRepresentable {
         let view = UICalendarView()
         view.calendar = .current
         view.locale = locale
-        view.tintColor = UIColor(Color.calendarTint)
+        view.tintColor = UIColor(Color.accentBehindWhiteText)
         view.accessibilityIdentifier = "gameCalendar"
         view.delegate = context.coordinator
         view.selectionBehavior = UICalendarSelectionSingleDate(delegate: context.coordinator)
@@ -47,8 +47,9 @@ struct GameCalendarView: UIViewRepresentable {
         context.coordinator.select(selectedDate, in: view, animated: true)
     }
 
-    private static func components(_ date: Date) -> DateComponents {
-        Calendar.current.dateComponents([.calendar, .year, .month, .day], from: date)
+    /// 和暦では年だけだと元号が決まらず、2019年4月以前が令和として扱われるため era も渡す。
+    static func components(_ date: Date, calendar: Calendar = .current) -> DateComponents {
+        calendar.dateComponents([.calendar, .era, .year, .month, .day], from: date)
     }
 
     @MainActor
@@ -67,7 +68,8 @@ struct GameCalendarView: UIViewRepresentable {
 
             let target = GameCalendarView.components(date)
             selection.setSelected(target, animated: animated)
-            if view.visibleDateComponents.year != target.year || view.visibleDateComponents.month != target.month {
+            let visibleMonth = Calendar.current.date(from: Calendar.current.visibleMonth(of: view))
+            if !Calendar.current.isDate(date, equalTo: visibleMonth ?? .distantPast, toGranularity: .month) {
                 view.setVisibleDateComponents(target, animated: animated)
             }
         }
@@ -116,6 +118,7 @@ struct GameCalendarView: UIViewRepresentable {
 private extension Calendar {
     func visibleMonth(of view: UICalendarView) -> DateComponents {
         DateComponents(
+            era: view.visibleDateComponents.era,
             year: view.visibleDateComponents.year,
             month: view.visibleDateComponents.month,
             day: 1

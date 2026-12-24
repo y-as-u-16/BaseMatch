@@ -127,10 +127,10 @@
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "%2$lld打数%1$lld安打 %3$lld打点" } }
       }
     },
-    "game.detail.pitcherLine %lld %lld %lld %lld" : {
+    "game.detail.pitcherLine %lld %lld %lld %lld %lld" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld H, %2$lld ER, %3$lld BB, %4$lld K" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "被安打%1$lld 自責%2$lld 四死球%3$lld 奪三振%4$lld" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld H, %2$lld R, %3$lld ER, %4$lld BB, %5$lld K" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "被安打%1$lld 失点%2$lld 自責%3$lld 四死球%4$lld 奪三振%5$lld" } }
       }
     },
     "game.detail.inningsPitched %@" : {

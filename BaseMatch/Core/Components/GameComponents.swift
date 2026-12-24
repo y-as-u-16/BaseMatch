@@ -213,36 +213,72 @@ extension LineScoreView {
 
 /// ホームと記録タブで共有する試合の行。得点は「自チーム-相手」の順。
 struct GameRow: View {
+    enum Detail {
+        case date
+        /// 日付が見出しに出ている一覧用。
+        case location
+    }
+
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .title2) private var resultWidth: CGFloat = 24
 
     let game: Game
+    let teamName: String?
+    var detail: Detail = .date
 
     private var result: GameRecordResult { .from(game: game) }
 
-    var body: some View {
-        HStack(spacing: Spacing.sm) {
-            Text(result.shortLabel)
-                .scoreFont(22)
-                .foregroundStyle(result == .win ? Color.accentColor : .secondary)
-                .frame(width: resultWidth)
-                .accessibilityLabel(result.label)
+    private var caption: String {
+        let detailText = switch detail {
+        case .date: game.date.gameDayLabel(locale: locale)
+        case .location: game.location?.normalizedOptional
+        }
+        return [teamName, detailText].compactMap(\.self).joined(separator: " · ")
+    }
 
-            VStack(alignment: .leading, spacing: Spacing.hairline) {
-                Text(game.awayTeamName)
-                    .font(.body.weight(.semibold))
-                    .lineLimit(2)
-                Text(game.date.gameDayLabel(locale: locale))
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                names
+                HStack(spacing: Spacing.sm) {
+                    resultMark
+                    score
+                }
+            }
+        } else {
+            HStack(spacing: Spacing.sm) {
+                resultMark.frame(width: resultWidth)
+                names
+                Spacer(minLength: Spacing.xs)
+                score.layoutPriority(1)
+            }
+        }
+    }
+
+    private var resultMark: some View {
+        Text(result.shortLabel)
+            .scoreFont(22)
+            .foregroundStyle(result == .win ? Color.accentColor : .secondary)
+            .accessibilityLabel(result.label)
+    }
+
+    private var names: some View {
+        VStack(alignment: .leading, spacing: Spacing.hairline) {
+            Text(game.awayTeamName)
+                .font(.body.weight(.semibold))
+            if !caption.isEmpty {
+                Text(caption)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-
-            Spacer(minLength: Spacing.xs)
-
-            Text(verbatim: "\(game.myTeamScore ?? 0)-\(game.opponentScore ?? 0)")
-                .scoreFont(28)
-                .layoutPriority(1)
         }
+        .lineLimit(2)
+    }
+
+    private var score: some View {
+        Text(verbatim: "\(game.myTeamScore ?? 0)-\(game.opponentScore ?? 0)")
+            .scoreFont(28)
     }
 }
 

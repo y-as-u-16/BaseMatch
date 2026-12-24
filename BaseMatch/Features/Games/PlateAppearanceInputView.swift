@@ -17,6 +17,7 @@ struct PlateAppearanceInputView: View {
     @State private var alertMessage: LocalizedStringResource?
     @State private var isPopulated = false
     @State private var savedMessage: LocalizedStringResource?
+    @State private var savedCount = 0
     @FocusState private var isNameFocused: Bool
 
     init(gameId: String) {
@@ -91,8 +92,8 @@ struct PlateAppearanceInputView: View {
             .listSectionSpacing(Spacing.xs)
             .scrollDismissesKeyboard(.interactively)
             .toolbar { saveItems() }
-            .task(id: savedMessage) {
-                guard savedMessage != nil else { return }
+            .task(id: savedCount) {
+                guard savedCount > 0 else { return }
                 // 表示が増えた後の高さで合わせないと、大きい文字では上のバーに隠れる。
                 try? await Task.sleep(for: .milliseconds(100))
                 withAnimation(.smooth) { proxy.scrollTo(Self.topAnchor, anchor: .top) }
@@ -150,7 +151,6 @@ struct PlateAppearanceInputView: View {
                         draft.select(option)
                         // 下のボタンはキーボードに隠れるため、結果を選んだら閉じる。
                         isNameFocused = false
-                        savedMessage = nil
                     }
                 }
             }
@@ -243,6 +243,7 @@ struct PlateAppearanceInputView: View {
 
         let message = L10n.plateAppearanceSaved(name, String(localized: result.detail.localizedLabel))
         savedMessage = message
+        savedCount += 1
         announce(message)
     }
 

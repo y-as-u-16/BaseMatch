@@ -198,6 +198,8 @@ struct GameDetailView: View {
 
 /// 打者ひとりの行。右に各打席の結果を並べ、安打だけ緑で太くする。
 private struct BatterLineRow: View {
+    @ScaledMetric(relativeTo: .body) private var resultSize: CGFloat = 17
+
     let line: BatterLine
 
     var body: some View {
@@ -223,19 +225,31 @@ private struct BatterLineRow: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
-        .lineLimit(1)
+        .lineLimit(2)
     }
 
+    /// 打席が多くても切れずに折り返せるよう、1つの文章として組む。
     private var results: some View {
-        HStack(spacing: Spacing.xs) {
-            ForEach(line.appearances) { appearance in
-                let isHit = appearance.resultType == .hit
-                Text(appearance.resultDetail.shortLabel)
-                    .scoreFont(17, weight: isHit ? .heavy : .semibold, relativeTo: .body)
-                    .foregroundStyle(isHit ? Color.accentColor : .secondary)
-                    .accessibilityLabel(appearance.resultDetail.localizedLabel)
-            }
-        }
+        Text(line.appearances.reduce(into: AttributedString()) { text, appearance in
+            if !text.characters.isEmpty { text += AttributedString("  ") }
+            text += resultText(appearance)
+        })
+            .accessibilityLabel(
+                line.appearances
+                    .map { String(localized: $0.resultDetail.localizedLabel) }
+                    .joined(separator: ", ")
+            )
+    }
+
+    private func resultText(_ appearance: PlateAppearance) -> AttributedString {
+        let isHit = appearance.resultType == .hit
+        // 「フラ／イ」のように語の途中で折り返さないよう、文字の間をつなぐ。
+        let label = String(localized: appearance.resultDetail.shortLabel)
+            .map(String.init).joined(separator: "\u{2060}")
+        var text = AttributedString(label)
+        text.swiftUI.font = .system(size: resultSize, weight: isHit ? .heavy : .semibold).width(.condensed)
+        text.swiftUI.foregroundColor = isHit ? .accentColor : .secondary
+        return text
     }
 }
 
@@ -250,6 +264,7 @@ private struct PitcherLineRow: View {
                     .lineLimit(1)
                 Text(L10n.pitcherLine(
                     hits: appearance.hitsAllowed,
+                    runs: appearance.runs,
                     earnedRuns: appearance.earnedRuns,
                     walks: appearance.walks,
                     strikeouts: appearance.strikeouts

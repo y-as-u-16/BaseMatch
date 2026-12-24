@@ -36,6 +36,10 @@ final class DeleteRecordTests: XCTestCase {
             NSPredicate(format: "label CONTAINS %@", "この日の試合はありません")
         ).firstMatch
         XCTAssertTrue(emptyLabel.waitForExistence(timeout: 10), "試合が消えていない")
+
+        let today = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "今日, ")).firstMatch
+        XCTAssertTrue(today.exists, "カレンダーに今日の日付が無い")
+        XCTAssertNotEqual(today.value as? String, "勝ち", "消した試合の勝敗がカレンダーに残っている")
     }
 
     func testCancelKeepsGame() throws {
@@ -61,6 +65,10 @@ final class DeleteRecordTests: XCTestCase {
 
     private func openTodaysGame() {
         app.tabBars.buttons.element(boundBy: 1).tap()
+        let markedToday = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@ AND value == %@", "今日, ", "勝ち")
+        ).firstMatch
+        XCTAssertTrue(markedToday.waitForExistence(timeout: 5), "カレンダーに勝敗が出ていない")
         Thread.sleep(forTimeInterval: 1.5)
 
         let card = app.descendants(matching: .any)

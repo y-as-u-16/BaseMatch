@@ -33,7 +33,7 @@
 | 名前 | 用途 |
 |---|---|
 | `Color.accentColor` | 緑。ライト `#057538` / ダーク `#33D166`（アセットの AccentColor） |
-| `Color.calendarTint` | カレンダー専用。選択日の白文字が読めるよう、ダークだけ沈めた緑 |
+| `Color.accentBehindWhiteText` | 標準部品が白文字を載せる所（カレンダーの選択日、iOS 25 までの塗りボタン）。ダークだけ沈めた緑 |
 | `Color.splashBackground` | ロゴ画像の地の色。スプラッシュだけで使う |
 
 それ以外は `.primary` / `.secondary` とシステムの背景色だけを使う。
@@ -47,8 +47,8 @@
 
 ### 大きい文字への対応
 
-- 表のように列をそろえる所は、`isAccessibilitySize` で縦積みに切り替える（成績・得点表・打席ボタン）
-- 得点表の列幅だけは固定。広げると全部の回が一画面に入らないため、数字の側を縮める
+- 横に並べる所は縦積みに切り替える。得点表・打席ボタン・試合の行は `isAccessibilitySize`、列の多い成績表と `MetricRow` は一段早い `.xxxLarge` から
+- 得点表と成績表の列幅は固定。広げると全部の回や名前が入らないため、数字の側を縮める
 
 ---
 
@@ -61,7 +61,7 @@
 | `MatchupView` | 日付・勝敗と両チームの得点。自チームは常に左 |
 | `LineScoreView` | 回ごとの得点表。先攻が上段 |
 | `GameRow` | 試合の行（ホームと記録タブ） |
-| `MetricView` | 数字と見出しの組 |
+| `MetricRow` / `MetricView` | 数字と見出しの組と、その横並び（特大の文字では縦積み） |
 | `CountStepper` | 標準の `Stepper` に大きめの数字を添えた行 |
 | `PlayerNameRow` | 選手名の入力と名簿からの選択 |
 | `EmptyStateView` | 空の状態（`ContentUnavailableView`） |

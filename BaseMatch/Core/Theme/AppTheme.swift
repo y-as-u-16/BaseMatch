@@ -28,11 +28,11 @@ extension Color {
     /// ロゴ画像の地の色。画像側に焼き込まれているため、アクセント色とは別に持つ。
     static let splashBackground = Color(red: 27 / 255, green: 67 / 255, blue: 50 / 255)
 
-    /// カレンダーの選択日は標準部品が白文字で描くため、ダークの明るい緑だと読めない。少し沈めた緑を渡す。
+    /// 標準部品が白文字を載せる所（カレンダーの選択日、iOS 25 までの塗りボタン）用。ダークの明るい緑では白が読めない。
     /// `Color.accentColor` は tintColor を参照し、ここで使うと無限再帰で落ちるため、アセットの色を直接指す。
-    static let calendarTint = Color(UIColor {
+    static let accentBehindWhiteText = Color(UIColor {
         $0.userInterfaceStyle == .dark
-            ? UIColor(red: 0.10, green: 0.58, blue: 0.28, alpha: 1)
+            ? UIColor(red: 0.08, green: 0.53, blue: 0.25, alpha: 1)
             : UIColor(resource: .accent)
     })
 }
@@ -71,7 +71,7 @@ extension View {
         if #available(iOS 26, *) {
             buttonStyle(.glassProminent)
         } else {
-            buttonStyle(.borderedProminent)
+            buttonStyle(.borderedProminent).tint(.accentBehindWhiteText)
         }
     }
 }

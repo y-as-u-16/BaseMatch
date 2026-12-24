@@ -33,6 +33,24 @@ struct AppStorePlateAppearanceTests {
         )
     }
 
+    @Test("一覧の行に出す自チーム名は、チームが2つ以上のときだけ返す")
+    func rowTeamNameOnlyWithSeveralTeams() throws {
+        let context = try makeInMemoryContext()
+        let east = MyTeam(name: "イースト")
+        let game = Game(date: Date(timeIntervalSince1970: 0), myTeamId: east.id, awayTeamName: "相手")
+        context.insert(east)
+        context.insert(game)
+        try context.save()
+        let store = AppStore(context: context)
+        store.load()
+        #expect(store.rowTeamName(for: game) == nil)
+
+        context.insert(MyTeam(name: "ウエスト"))
+        try context.save()
+        store.load()
+        #expect(store.rowTeamName(for: game) == "イースト")
+    }
+
     @Test("最後に記録した打席のイニングを返す。回の大きさや追加順では決めない")
     func lastInningFollowsCreatedAt() throws {
         let context = try makeInMemoryContext()

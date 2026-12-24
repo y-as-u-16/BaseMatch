@@ -34,4 +34,14 @@ struct PitchingInputRulesTests {
     func decreasedOuts(outs: Int, expected: Int) {
         #expect(PitchingInputRules.decreasedOuts(outs) == expected)
     }
+
+    @Test("端数を選んでも回は変わらない", arguments: [(1, 3, 4), (0, 5, 3), (2, 4, 5), (2, 1, 2), (0, 2, 1), (2, 99, 99)])
+    func settingExtraOuts(extra: Int, outs: Int, expected: Int) {
+        #expect(PitchingInputRules.settingExtraOuts(extra, outs: outs) == expected)
+    }
+
+    @Test("記録できない投球回になる端数は選べない", arguments: [(1, [1, 2]), (2, [1, 2]), (3, [0, 1, 2]), (99, [0])])
+    func extraOutsChoices(outs: Int, expected: [Int]) {
+        #expect(PitchingInputRules.extraOutsChoices(outs: outs) == expected)
+    }
 }

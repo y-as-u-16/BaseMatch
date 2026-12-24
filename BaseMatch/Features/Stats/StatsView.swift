@@ -259,14 +259,12 @@ private struct StatsTableSection: View {
     }
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .title2) private var widthScale: CGFloat = 1
 
     let columns: [Column]
     let rows: [Row]
 
-    /// 列を広げすぎると名前の欄が無くなるため、伸ばすのはここまで。あとは数字を縮めて収める。
-    private static let maxWidthScale: CGFloat = 1.12
-    private var isStacked: Bool { dynamicTypeSize.isAccessibilitySize }
+    /// 列幅は固定なので、これより大きい文字では名前の欄が足りなくなる。
+    private var isStacked: Bool { dynamicTypeSize >= .xxxLarge }
 
     var body: some View {
         Section {
@@ -313,7 +311,7 @@ private struct StatsTableSection: View {
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .frame(width: columns[index].width * min(widthScale, Self.maxWidthScale), alignment: .trailing)
+                .frame(width: columns[index].width, alignment: .trailing)
             }
         }
         .foregroundStyle(isHeader ? .secondary : .primary)

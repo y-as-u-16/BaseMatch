@@ -91,7 +91,7 @@ struct PitchingInputView: View {
 
                 LabeledContent {
                     Picker(L10n.extraOutsLabel, selection: extraOuts) {
-                        ForEach(0..<3, id: \.self) { outs in
+                        ForEach(PitchingInputRules.extraOutsChoices(outs: outsPitched), id: \.self) { outs in
                             Text(verbatim: "\(outs)").tag(outs)
                         }
                     }
@@ -134,7 +134,7 @@ struct PitchingInputView: View {
     private var extraOuts: Binding<Int> {
         Binding(
             get: { outsPitched % 3 },
-            set: { outsPitched = clampOuts(outsPitched / 3 * 3 + $0) }
+            set: { outsPitched = PitchingInputRules.settingExtraOuts($0, outs: outsPitched) }
         )
     }
 
@@ -151,10 +151,6 @@ struct PitchingInputView: View {
             get: { earnedRuns },
             set: { (runs, earnedRuns) = PitchingInputRules.settingEarnedRuns($0, runs: runs) }
         )
-    }
-
-    private func clampOuts(_ value: Int) -> Int {
-        min(max(value, 1), PitchingInputRules.maxOuts)
     }
 
     private func save() {
