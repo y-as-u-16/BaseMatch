@@ -1,8 +1,7 @@
 # BaseMatch デザイン仕様
 
-目的: 機能・ビジネスロジック・アーキテクチャを変えずに、UI の一貫性と情報の優先順位を保つ。
-装飾を足して「おしゃれ」にするのではなく、Typography・Spacing・Visual Hierarchy・Alignment の
-一貫性で品質を出す。
+目的: Apple の標準部品を土台に、得点と成績の数字だけを大きく見せる。シンプルでスポーティ。
+装飾は足さない。英語圏でもリリースしているため、英語を先に考え、日本語でも崩れないことを確かめる。
 
 環境: デプロイターゲット iOS 17 / Swift 6
 
@@ -10,104 +9,74 @@
 
 ## 1. 基本方針
 
-Minimal / Clean / Native / Content-first / Consistent。
+- **部品は標準のものを使う。** `List` / `Form`（insetGrouped）・`Stepper`・`Picker`・`Menu`・
+  `DisclosureGroup`・`UICalendarView`。新しい iOS の見た目（iOS 26 のガラスなど）に自動で追従できる
+- **目立たせるのは数字だけ。** 太く幅の狭い SF（`.scoreFont`）で、スコアボードのように見せる
+- **色は緑1色。** 勝ち・安打・1位・押せるものにだけ使う。負けた側と 0 点は `.secondary` に落とす
 
-**使わないもの**（AI 生成 UI に頻出し、階層を伝えないわりに視覚ノイズになる）:
-
-- Card の乱用（全要素をカード背景にする、カードの入れ子）
-- 大きすぎる Corner Radius（20pt 超）
-- 影で要素を浮かせる表現
-- Gradient / Glassmorphism / MeshGradient
-- 何でも Pill（Capsule）型にする
-- Floating Action Button
-- Decorative Icon の大量配置
-- 過剰な Animation（選択時のスケール変化など）
-
-階層は **Typography・Whitespace・Alignment・Contrast** で作る。
-Border・Card・Background Color だけに依存しない。
+**使わないもの**: 影、グラデーション、ベタ塗りの見出しパネル、カードの入れ子、飾りのアイコン、
+独自の配色、選択時の拡大などの動き。
 
 ---
 
 ## 2. Design Token
 
-トークンは `Core/Theme/AppTheme.swift` に定義する。**レイアウトに数値を直書きしない。**
+トークンは `Core/Theme/AppTheme.swift` に定義する。
 
-### Spacing（4pt グリッド）
+### Spacing
 
-| Token | 値 | 用途 |
-|---|---|---|
-| `Spacing.xxs` | 4 | アイコンとラベルなど密着した要素 |
-| `Spacing.xs` | 8 | 行内の要素間 |
-| `Spacing.sm` | 12 | まとまりの内側 |
-| `Spacing.md` | 16 | 画面の左右余白、カード内側 |
-| `Spacing.lg` | 24 | セクション間 |
-| `Spacing.xl` | 32 | 画面上の大きな区切り |
-
-### Radius
-
-| Token | 値 | 用途 |
-|---|---|---|
-| `Radius.small` | 8 | バッジ・チップ |
-| `Radius.medium` | 12 | カード・パネル・ボタン |
-| `Radius.large` | 16 | 画面幅いっぱいの面 |
+`hairline` 2 / `xxs` 4 / `xs` 8 / `sm` 12 / `md` 16。
+行の内側やセクションの間隔は `List` / `Form` に任せ、足りないところだけに使う。
 
 ### Color
 
-ブランド 5 色の 16 進値は資産なので変更しない（fieldGreen `#1B4332` / leatherBrown `#5C4033` /
-stitchRed `#C62828` / baseWhite `#FFF8F0` / trophyGold `#D4A017`）。
+| 名前 | 用途 |
+|---|---|
+| `Color.accentColor` | 緑。ライト `#057538` / ダーク `#33D166`（アセットの AccentColor） |
+| `Color.calendarTint` | カレンダー専用。選択日の白文字が読めるよう、ダークだけ沈めた緑 |
+| `Color.splashBackground` | ロゴ画像の地の色。スプラッシュだけで使う |
 
-色は `AppColors` の役割名でのみ参照する。`Color.red` や `.white.opacity(0.8)` を直書きしない。
-
-- 背景・文字・区切りはシステム色に委ね、ダークモード対応を OS に任せる
-- ブランド色はアクセントとして使う
-- 濃色面に載る文字は `onDark` / `onDarkVariant` / `onDarkTertiary` を使う
-- 勝敗: 勝 = `winColor` / 分 = `drawColor` / 負 = `lossColor`。
-  **色だけで状態を伝えず、必ず文字（バッジ）を併記する**
+それ以外は `.primary` / `.secondary` とシステムの背景色だけを使う。
+**勝敗は色だけで伝えず、必ず文字（Win / W、勝ち / 勝）を出す。**
 
 ### Typography
 
-SwiftUI のセマンティックフォント（`.largeTitle` `.title` `.headline` `.subheadline`
-`.footnote` `.caption`）を使い、**`.system(size:)` で固定 pt を指定しない**（Dynamic Type が効かなくなる）。
+- 文章は SwiftUI のセマンティックフォント
+- 数字は `.scoreFont(_:weight:relativeTo:)`。pt を渡すが、文字サイズの設定に合わせて伸縮する。
+  `.font(.system(size:))` を直接書かない（Dynamic Type が効かなくなる）
 
-主役の数値は `StatValueText` の `Scale`（`.hero` / `.prominent` / `.standard` / `.compact`）で
-段階を選ぶ。数値には `.monospacedDigit()` を付けて桁揺れを防ぐ。
+### 大きい文字への対応
+
+- 表のように列をそろえる所は、`isAccessibilitySize` で縦積みに切り替える（成績・得点表・打席ボタン）
+- 得点表の列幅だけは固定。広げると全部の回が一画面に入らないため、数字の側を縮める
 
 ---
 
 ## 3. 共通コンポーネント
 
-複数画面で実際に再利用されるものだけを `Core/Components/AppComponents.swift` に置く。
-過剰な抽象化はしない。
+複数画面で使うものだけを `Core/Components/` に置く。
 
 | コンポーネント | 用途 |
 |---|---|
-| `.cardStyle()` | カード。**影は使わず**背景色の差で分ける（ダークのみ境界線を足す） |
-| `PrimaryPanel` | ブランド色ベタ塗りの濃色パネル |
-| `SectionHeaderBar` | セクション見出し |
-| `StatusBadge` | 勝敗・打席結果などの状態バッジ |
-| `CountBadge` | 件数バッジ |
-| `StatValueText` | 主役になる数値 |
-| `SelectionChip` | 選択肢のチップ |
-| `ActionButton` | 下部固定アクション・クイック操作 |
-| `PrimaryActionButtonStyle` / `SecondaryActionButtonStyle` | 主要／副次アクション |
-| `CounterRow` | ± ステッパー行 |
-| `ScoreBoardView` | HOME / AWAY のスコア表示 |
-| `EmptyStateView` | 空状態（`ContentUnavailableView` ラッパー） |
-
-**カードを入れ子にしない。** カードは階層を表すために使い、全要素の背景にしない。
+| `MatchupView` | 日付・勝敗と両チームの得点。自チームは常に左 |
+| `LineScoreView` | 回ごとの得点表。先攻が上段 |
+| `GameRow` | 試合の行（ホームと記録タブ） |
+| `MetricView` | 数字と見出しの組 |
+| `CountStepper` | 標準の `Stepper` に大きめの数字を添えた行 |
+| `PlayerNameRow` | 選手名の入力と名簿からの選択 |
+| `EmptyStateView` | 空の状態（`ContentUnavailableView`） |
+| `AddGameButton` | 右上の「＋」 |
+| `.primaryActionStyle()` | その画面でいちばん押してほしいボタン。1画面に1つ |
 
 ---
 
-## 4. iOS 標準コンポーネントを優先する
+## 4. 画面ごとの決まり
 
-独自 UI を作ること自体を目的にしない。以下がある場合はそれを使う。
-
-`NavigationStack` / `TabView` / `Form` / `List(.insetGrouped)` / `Sheet` / `Toolbar` / `Menu` /
-`Context Menu` / `Swipe Actions` / `Picker` / `DatePicker` / `Stepper` / `Toggle` /
-`ContentUnavailableView` / SF Symbols
-
-独自コンポーネントは、UX 上の明確なメリットがある場合のみ使う
-（例: カレンダーの試合数ドットは `DatePicker` で表現できないため自前実装を維持）。
+- **操作の置き場所**: 主な操作は右上か下のツールバー。削除など頻度の低いものは「…」メニューとスワイプ
+- **カレンダー**: `UICalendarView`。日付の下に勝敗の文字を出す（1日3試合分まで）
+- **試合詳細**: 打者1人を1行にまとめ、開くと打席が並ぶ。打席を押すと編集
+- **打席入力**: 続けて何打席も入れるのが主な使い方なので、「保存して次へ」を主ボタンにする
+- **成績**: 打撃とピッチングを切り替える。上に各部門の1位、下に1人1行の表
 
 ---
 
@@ -136,17 +105,14 @@ SwiftUI のセマンティックフォント（`.largeTitle` `.title` `.headline
 
 ## 7. 実装ルール
 
-- 機能・文言・データ構造は変更しない。文言は `L10n` を使う（新規は `L10n` に追加）
-- `Domain/` `Models/` は触らない
-- `AppTheme` のブランド 5 色の 16 進値は変えない
+- 文言は `L10n` に追加して使う。画面に直書きしない
+- `Domain/` と `Models/` は SwiftUI / UIKit を import しない
 - ビルドと既存ユニットテストが通ること
 - コメントは「なぜ」だけを 1-2 行。コードを読めば分かることは書かない
 
 ## 8. 確認コマンド
 
 ```bash
-cd /Users/egiyasuyuki/dev/personal/BaseMatch
-
 xcodebuild -project BaseMatch.xcodeproj -scheme BaseMatch \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build 2>&1 | grep -E "error:|BUILD"
 
