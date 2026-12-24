@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import Observation
 import Testing
 @testable import BaseMatch
 
@@ -22,17 +23,34 @@ struct BaseMatchTests {
 struct L10nLocaleTests {
     @Test("locale を渡すと訳が切り替わる")
     func overrideLocaleSwitchesTranslation() {
-        let original = l10nOverrideLocale
-        defer { l10nOverrideLocale = original }
+        let original = L10nLanguage.shared.overrideLocale
+        defer { L10nLanguage.shared.overrideLocale = original }
 
-        l10nOverrideLocale = Locale(identifier: "ja_JP")
+        L10nLanguage.shared.overrideLocale = Locale(identifier: "ja_JP")
         let ja = String(localized: L10n.settingsLanguage)
 
-        l10nOverrideLocale = Locale(identifier: "en_US")
+        L10nLanguage.shared.overrideLocale = Locale(identifier: "en_US")
         let en = String(localized: L10n.settingsLanguage)
 
         #expect(ja == "言語")
         #expect(en == "Language")
+    }
+
+    /// 通知が届かないと、表示済みの画面に前の言語が残る（#63）。
+    @Test("文言を読んだ側に、言語の変更が通知される")
+    func changingLocaleNotifiesReaders() async {
+        let original = L10nLanguage.shared.overrideLocale
+        defer { L10nLanguage.shared.overrideLocale = original }
+        L10nLanguage.shared.overrideLocale = Locale(identifier: "ja_JP")
+
+        await confirmation { notified in
+            withObservationTracking {
+                _ = String(localized: L10n.settingsLanguage)
+            } onChange: {
+                notified()
+            }
+            L10nLanguage.shared.overrideLocale = Locale(identifier: "en_US")
+        }
     }
 }
 
@@ -41,6 +59,8 @@ struct L10nLocaleTests {
 struct AppSettingsTests {
     @Test("言語を変えると L10n に反映される")
     func changingLanguageUpdatesL10n() {
+        let original = L10nLanguage.shared.overrideLocale
+        defer { L10nLanguage.shared.overrideLocale = original }
         let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
         let settings = AppSettings(defaults: defaults)
 

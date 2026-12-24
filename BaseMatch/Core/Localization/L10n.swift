@@ -3,15 +3,20 @@ import Foundation
 /// 年は桁区切りを付けたくないため、ロケール依存の数値整形を避けて文字列で渡す。
 private func plainNumber(_ value: Int) -> String { String(value) }
 
-/// 設定で選ばれた言語。nil なら端末設定に従う。
-///
-/// `LocalizedStringResource` は解決を表示時まで遅らせるため、SwiftUI は
-/// `.environment(\.locale)` に追従して自動で再描画する。String を先に組み立てると
-/// 言語を変えても古い文言が残るので、UI へ渡す文言はすべてこの型で扱う。
-nonisolated(unsafe) var l10nOverrideLocale: Locale?
+/// `@Observable` にしないと SwiftUI が言語の変更に気付けず、`String(localized:)` で
+/// 組み立てた文言が前の言語のまま画面に残る。
+@Observable
+final class L10nLanguage {
+    static let shared = L10nLanguage()
+
+    /// nil なら端末設定に従う。
+    var overrideLocale: Locale?
+
+    private init() {}
+}
 
 private func t(_ key: String.LocalizationValue) -> LocalizedStringResource {
-    if let locale = l10nOverrideLocale {
+    if let locale = L10nLanguage.shared.overrideLocale {
         return LocalizedStringResource(key, locale: locale)
     }
     return LocalizedStringResource(key)

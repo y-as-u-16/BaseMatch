@@ -188,6 +188,21 @@ struct PlayerRepositoryTests {
         #expect(try games.pitchingAppearances().count == 1)
     }
 
+    @Test("デフォルト選手を削除すると、残りの先頭の選手がデフォルトになる")
+    func deletingDefaultPlayerPromotesNext() throws {
+        let (players, teams) = try makeRepositories()
+        let team = try teams.createMyTeam(name: "A")
+        let first = try players.createPlayer(name: "田中", myTeamId: team.id)
+        _ = try players.createPlayer(name: "佐藤", myTeamId: team.id)
+        _ = try players.createPlayer(name: "鈴木", myTeamId: team.id)
+
+        try players.deletePlayer(id: first.id)
+
+        let remaining = try players.players(myTeamId: team.id)
+        #expect(remaining.map(\.name) == ["佐藤", "鈴木"])
+        #expect(remaining.map(\.isDefault) == [true, false])
+    }
+
     @Test("選手名を変更すると過去の記録も追従する")
     func renamingPlayerUpdatesRecords() throws {
         let context = try makeContext()
@@ -265,6 +280,34 @@ struct GameRepositoryTests {
         #expect(game.awayTeamName == "相手")
         #expect(game.location == "東京ドーム")
         #expect(try games.games().count == 1)
+    }
+
+    /// 作成ボタンの連打で二重登録されるのを防ぐ（#61）。
+    @Test("同じ ID で続けて作成しても、最初の1試合だけが残る")
+    func creatingWithSameIdKeepsFirstGame() throws {
+        let (games, teams) = try makeRepositories()
+        let team = try teams.createMyTeam(name: "A")
+
+        let first = try games.createGame(
+            id: "draft", date: Date(), myTeamId: team.id, awayTeamName: "相手"
+        )
+        let second = try games.createGame(
+            id: "draft", date: Date(), myTeamId: team.id, awayTeamName: "相手"
+        )
+
+        #expect(first === second)
+        #expect(try games.games().count == 1)
+    }
+
+    @Test("同じ相手でも、別々に作成すれば2試合になる")
+    func creatingSeparatelyMakesTwoGames() throws {
+        let (games, teams) = try makeRepositories()
+        let team = try teams.createMyTeam(name: "A")
+
+        try games.createGame(date: Date(), myTeamId: team.id, awayTeamName: "相手")
+        try games.createGame(date: Date(), myTeamId: team.id, awayTeamName: "相手")
+
+        #expect(try games.games().count == 2)
     }
 
     @Test("イニング別得点から合計が算出される")

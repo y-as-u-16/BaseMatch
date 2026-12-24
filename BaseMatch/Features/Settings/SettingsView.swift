@@ -144,7 +144,8 @@ struct SettingsView: View {
         }
         .listStyle(.insetGrouped)
         .appFormStyle()
-        .navigationTitle(L10n.settingsTitle)
+        // LocalizedStringResource のまま渡すと、表示中に言語を変えても見出しだけ更新されない。
+        .navigationTitle(String(localized: L10n.settingsTitle))
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

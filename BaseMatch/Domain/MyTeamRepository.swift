@@ -39,18 +39,18 @@ struct MyTeamRepository {
         let shouldBeDefault = isDefault || activeTeams.isEmpty
         let displayOrder = (activeTeams.map(\.displayOrder).max() ?? -1) + 1
 
-        if shouldBeDefault {
-            clearDefaultFlags(in: activeTeams)
-        }
-
         let team = MyTeam(
             name: name.trimmed,
             colorKey: colorKey?.normalizedOptional,
             isDefault: shouldBeDefault,
             displayOrder: displayOrder
         )
-        context.insert(team)
-        try context.save()
+        try context.saveOrRollback {
+            if shouldBeDefault {
+                clearDefaultFlags(in: activeTeams)
+            }
+            context.insert(team)
+        }
         return team
     }
 
@@ -60,10 +60,11 @@ struct MyTeamRepository {
             throw AppError.validation("チームが見つかりません")
         }
 
-        clearDefaultFlags(in: activeTeams)
-        target.isDefault = true
-        target.updatedAt = Date()
-        try context.save()
+        try context.saveOrRollback {
+            clearDefaultFlags(in: activeTeams)
+            target.isDefault = true
+            target.updatedAt = Date()
+        }
     }
 
     func renameMyTeam(id: String, name: String) throws {
@@ -75,9 +76,10 @@ struct MyTeamRepository {
             throw AppError.notFound("チームが見つかりません")
         }
 
-        team.name = trimmed
-        team.updatedAt = Date()
-        try context.save()
+        try context.saveOrRollback {
+            team.name = trimmed
+            team.updatedAt = Date()
+        }
     }
 
     /// チームを消すと所属選手と試合が宙に浮くため、まとめて削除する。
@@ -87,21 +89,18 @@ struct MyTeamRepository {
         gameRepository: GameRepository,
         playerRepository: PlayerRepository
     ) throws {
-        guard let team = try myTeams().first(where: { $0.id == id }) else { return }
-
-        for game in try gameRepository.games() where game.myTeamId == id {
-            try gameRepository.deleteGame(id: game.id)
-        }
-        try context.delete(model: Player.self, where: #Predicate { $0.myTeamId == id })
-
-        let wasDefault = team.isDefault
-        context.delete(team)
-        try context.save()
-
+        let activeTeams = try myTeams()
+        guard let team = activeTeams.first(where: { $0.id == id }) else { return }
         // デフォルトが居ないと試合作成で自チームを選べない。
-        if wasDefault, let next = try myTeams().first {
-            next.isDefault = true
-            try context.save()
+        let successor = team.isDefault ? activeTeams.first { $0.id != id } : nil
+
+        try context.saveOrRollback {
+            for game in try gameRepository.games() where game.myTeamId == id {
+                try gameRepository.deleteWithoutSaving(game)
+            }
+            try context.deleteOnSave(Player.self, where: #Predicate { $0.myTeamId == id })
+            successor?.isDefault = true
+            context.delete(team)
         }
     }
 

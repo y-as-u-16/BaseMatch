@@ -72,14 +72,18 @@ final class AppStore {
 
     func load() {
         perform {
-            games = try gameRepository.games()
-            plateAppearances = try gameRepository.plateAppearances()
-            pitchingAppearances = try gameRepository.pitchingAppearances()
-            myTeams = try myTeamRepository.myTeams()
-            players = try playerRepository.allPlayers()
-            inningScores = try gameRepository.allInningScores()
+            try fetchAll()
             isLoaded = true
         }
+    }
+
+    private func fetchAll() throws {
+        games = try gameRepository.games()
+        plateAppearances = try gameRepository.plateAppearances()
+        pitchingAppearances = try gameRepository.pitchingAppearances()
+        myTeams = try myTeamRepository.myTeams()
+        players = try playerRepository.allPlayers()
+        inningScores = try gameRepository.allInningScores()
     }
 
     func inningScores(gameId: String) -> [InningScore] {
@@ -175,6 +179,7 @@ final class AppStore {
 
     @discardableResult
     func createGame(
+        id: String,
         date: Date,
         myTeamId: String,
         awayTeamName: String,
@@ -186,6 +191,7 @@ final class AppStore {
     ) -> Game? {
         perform {
             let game = try gameRepository.createGame(
+                id: id,
                 date: date,
                 myTeamId: myTeamId,
                 awayTeamName: awayTeamName,
@@ -399,7 +405,7 @@ final class AppStore {
         do {
             try work()
         } catch {
-            errorMessage = error.localizedDescription
+            recover(from: error)
         }
     }
 
@@ -407,9 +413,16 @@ final class AppStore {
         do {
             return try work()
         } catch {
-            errorMessage = error.localizedDescription
+            recover(from: error)
             return nil
         }
+    }
+
+    /// rollback しても、保持しているオブジェクトの値は読み直すまで変更後のまま残る。
+    /// 読み直しも失敗したときは、元の失敗を伝えることを優先する。
+    private func recover(from error: any Error) {
+        errorMessage = error.localizedDescription
+        try? fetchAll()
     }
 }
 

@@ -59,7 +59,7 @@ final class AppSettings {
         set {
             storedLanguage = newValue
             defaults.set(newValue.rawValue, forKey: Keys.language)
-            l10nOverrideLocale = newValue.locale
+            L10nLanguage.shared.overrideLocale = newValue.locale
         }
     }
 
@@ -91,7 +91,7 @@ final class AppSettings {
             .flatMap(AppThemeMode.init(rawValue:)) ?? .system
 
         // setter は init 中に呼べないため、起動時のぶんは直接反映する。
-        l10nOverrideLocale = storedLanguage.locale
+        L10nLanguage.shared.overrideLocale = storedLanguage.locale
     }
 
     private enum Keys {
