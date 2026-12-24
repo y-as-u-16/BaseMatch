@@ -34,7 +34,7 @@
 |---|---|
 | `Color.accentColor` | 緑。ライト `#057538` / ダーク `#33D166`（アセットの AccentColor） |
 | `Color.accentBehindWhiteText` | 標準部品が白文字を載せる所（カレンダーの選択日、iOS 25 までの塗りボタン）。ダークだけ沈めた緑 |
-| `Color.splashBackground` | ロゴ画像の地の色。スプラッシュだけで使う |
+| `Color(.splashBackground)` | 起動画面とスプラッシュの地の色。ライト・ダークとも `#057538`（アセットの SplashBackground） |
 
 それ以外は `.primary` / `.secondary` とシステムの背景色だけを使う。
 **勝敗は色だけで伝えず、必ず文字（Win / W、勝ち / 勝）を出す。**

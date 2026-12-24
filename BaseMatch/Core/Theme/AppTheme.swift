@@ -25,9 +25,6 @@ enum Layout {
 }
 
 extension Color {
-    /// ロゴ画像の地の色。画像側に焼き込まれているため、アクセント色とは別に持つ。
-    static let splashBackground = Color(red: 27 / 255, green: 67 / 255, blue: 50 / 255)
-
     /// 標準部品が白文字を載せる所（カレンダーの選択日、iOS 25 までの塗りボタン）用。ダークの明るい緑では白が読めない。
     /// `Color.accentColor` は tintColor を参照し、ここで使うと無限再帰で落ちるため、アセットの色を直接指す。
     static let accentBehindWhiteText = Color(UIColor {

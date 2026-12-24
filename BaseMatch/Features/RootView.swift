@@ -31,30 +31,35 @@ struct RootView: View {
                 store.load()
                 self.store = store
             }
-            // 移行元と同じくスプラッシュを 1.5 秒見せる。
-            try? await Task.sleep(for: .milliseconds(1500))
+            // アプリ名を読める長さだけ見せる。
+            try? await Task.sleep(for: .milliseconds(1000))
             withAnimation(.smooth(duration: 0.45)) { isInitialized = true }
         }
     }
 }
 
 struct SplashView: View {
-
-    @State private var isVisible = false
+    @State private var isNameVisible = false
 
     var body: some View {
+        // 起動画面（Config/Info.plist）と同じ色・同じ位置にマークを置き、切り替わりを見せない。
         ZStack {
-            Color.splashBackground
-                .ignoresSafeArea()
+            Color(.splashBackground)
 
-            Image("SplashLogo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 200, height: 200)
-                .opacity(isVisible ? 1 : 0)
+            Image(.splashMark)
+                .accessibilityHidden(true)
+                .overlay(alignment: .bottom) {
+                    Text(L10n.appTitle)
+                        .font(.system(size: 40, weight: .heavy).width(.condensed))
+                        .foregroundStyle(.white)
+                        .fixedSize()
+                        .offset(y: 72)
+                        .opacity(isNameVisible ? 1 : 0)
+                }
         }
+        .ignoresSafeArea()
         .onAppear {
-            withAnimation(.smooth(duration: 0.6)) { isVisible = true }
+            withAnimation(.smooth(duration: 0.4)) { isNameVisible = true }
         }
     }
 }
