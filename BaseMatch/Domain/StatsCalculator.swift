@@ -22,6 +22,7 @@ struct BattingStats: Equatable, Sendable {
     var hbp = 0
     var sacFly = 0
     var so = 0
+    var rbi = 0
 
     static let empty = BattingStats()
 
@@ -64,6 +65,7 @@ struct BattingStats: Equatable, Sendable {
         if detail == .hbp { hbp += 1 }
         if detail == .sacFly { sacFly += 1 }
         if detail == .k { so += 1 }
+        rbi += appearance.rbi ?? 0
     }
 }
 

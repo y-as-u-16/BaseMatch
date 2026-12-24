@@ -14,20 +14,20 @@ final class ContinuousPlateAppearanceTests: XCTestCase {
         launch()
         openPlateAppearanceInput()
 
-        let initialInning = try currentInning()
-        app.buttons["イニングを増やす"].firstMatch.tap()
-        app.buttons["打点を増やす"].firstMatch.tap()
+        let initialInning = try count("inningStepper")
+        app.increase("inningStepper")
+        app.increase("rbiStepper")
         let inning = initialInning + 1
-        XCTAssertTrue(summary("\(inning)回 / 未選択 / 打点 1").waitForExistence(timeout: 5))
+        XCTAssertEqual(try count("inningStepper"), inning)
+        XCTAssertEqual(try count("rbiStepper"), 1)
 
         enterBatter("一番")
         tapChip("hr")
         saveAndNextButton.tap()
 
-        XCTAssertTrue(
-            summary("\(inning)回 / 未選択 / 打点 0").waitForExistence(timeout: 5),
-            "イニングの引き継ぎか、打点・結果のリセットができていない"
-        )
+        XCTAssertTrue(summaryContaining("保存しました").waitForExistence(timeout: 5), "保存できたことが表示されていない")
+        XCTAssertEqual(try count("inningStepper"), inning, "イニングを引き継いでいない")
+        XCTAssertEqual(try count("rbiStepper"), 0, "打点が 0 に戻っていない")
         // デモのチームは名簿が空なので、名簿に無い打者として同じ名前が残る。
         XCTAssertEqual(batterField.value as? String, "一番", "名簿に無い打者の名前が残っていない")
         XCTAssertFalse(saveAndNextButton.isEnabled, "結果が未選択なのに保存できる")
@@ -46,10 +46,8 @@ final class ContinuousPlateAppearanceTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["二番"].waitForExistence(timeout: 5), "2打席目が無い")
 
         addButton.tap()
-        XCTAssertTrue(
-            summary("\(inning)回 / 未選択 / 打点 0").waitForExistence(timeout: 5),
-            "開き直したときに最後のイニングから始まらない"
-        )
+        XCTAssertTrue(batterField.waitForExistence(timeout: 5))
+        XCTAssertEqual(try count("inningStepper"), inning, "開き直したときに最後のイニングから始まらない")
     }
 
     func testBlankNameKeepsInput() throws {
@@ -57,26 +55,28 @@ final class ContinuousPlateAppearanceTests: XCTestCase {
         openPlateAppearanceInput()
         tapChip("hr")
         saveAndNextButton.tap()
-        XCTAssertTrue(summaryContaining("未選択").waitForExistence(timeout: 5))
+        XCTAssertTrue(summaryContaining("保存しました").waitForExistence(timeout: 5))
         enterBatter("")
 
-        app.buttons["打点を増やす"].firstMatch.tap()
+        app.increase("rbiStepper")
         tapChip("k")
         saveAndNextButton.tap()
 
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "打者名が空なのに警告が出ない")
         alert.buttons.firstMatch.tap()
-        XCTAssertTrue(summaryContaining("三振 / 打点 1").waitForExistence(timeout: 5), "入力が消えた")
+        XCTAssertEqual(try count("rbiStepper"), 1, "打点が消えた")
+        XCTAssertTrue(app.buttons["chip-k"].isSelected, "選んだ結果が消えた")
     }
 
     func testEditScreenHasNoSaveAndNext() throws {
         launch()
         openTodaysGame()
-        let row = app.staticTexts["田中"].firstMatch
+        let row = app.batterRow("田中")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        // 長押しに気づかれなかったため、行のタップで編集を開く（#60）。
+        // 打者の行を開くと打席が並び、その行のタップで編集を開く。
         row.tap()
+        app.buttons["plateAppearance"].firstMatch.tap()
 
         XCTAssertTrue(app.buttons["登録する"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(saveAndNextButton.exists, "編集画面に「保存して次へ」が出ている")
@@ -102,6 +102,11 @@ final class ContinuousPlateAppearanceTests: XCTestCase {
         saveAndNextButton.tap()
         XCTAssertTrue(summaryContaining("保存しました").waitForExistence(timeout: 5))
         XCTAssertTrue(screen.contains(save.frame), "保存後に「登録する」が画面からはみ出している")
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertGreaterThanOrEqual(
+            summaryContaining("保存しました").frame.minY, app.navigationBars.firstMatch.frame.maxY,
+            "保存の知らせがナビゲーションバーに隠れている"
+        )
         batterField.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1)
@@ -188,7 +193,8 @@ final class ContinuousPlateAppearanceTests: XCTestCase {
     }
 
     private func enterBatter(_ name: String) {
-        batterField.tap()
+        // 右寄せの欄なので、中央を押すとカーソルが文字の前に入り、消せない。
+        batterField.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         if !isBatterFieldEmpty, let current = batterField.value as? String {
             batterField.typeText(
                 String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count)
@@ -207,16 +213,18 @@ final class ContinuousPlateAppearanceTests: XCTestCase {
         chip.tap()
     }
 
-    private func summary(_ text: String) -> XCUIElement {
-        app.staticTexts[text].firstMatch
-    }
-
     private func summaryContaining(_ text: String) -> XCUIElement {
         app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    private func currentInning() throws -> Int {
-        let label = summaryContaining("回 / 未選択").label
-        return try XCTUnwrap(label.split(separator: "回").first.flatMap { Int($0) })
+    private func count(_ stepper: String) throws -> Int {
+        let label = app.steppers[stepper].label
+        return try XCTUnwrap(Int(label.filter(\.isNumber)), "数が読めない: \(label)")
+    }
+
+    private func scrollToBatter(_ name: String) -> Bool {
+        let row = app.batterRow(name)
+        for _ in 0..<5 where !row.exists { app.swipeUp(velocity: .slow) }
+        return row.waitForExistence(timeout: 5)
     }
 }

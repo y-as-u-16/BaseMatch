@@ -17,6 +17,7 @@ final class DeleteRecordTests: XCTestCase {
     func testDeleteGameFromDetail() throws {
         openTodaysGame()
 
+        app.buttons["gameActions"].firstMatch.tap()
         let deleteButton = app.buttons["deleteGame"].firstMatch
         XCTAssertTrue(deleteButton.waitForExistence(timeout: 10), "削除ボタンが見つからない")
         deleteButton.tap()
@@ -40,6 +41,7 @@ final class DeleteRecordTests: XCTestCase {
     func testCancelKeepsGame() throws {
         openTodaysGame()
 
+        app.buttons["gameActions"].firstMatch.tap()
         app.buttons["deleteGame"].firstMatch.tap()
         Thread.sleep(forTimeInterval: 1)
 
@@ -52,7 +54,7 @@ final class DeleteRecordTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
 
         // 詳細画面に留まっている。
-        XCTAssertTrue(app.buttons["deleteGame"].firstMatch.exists, "画面が閉じてしまった")
+        XCTAssertTrue(app.buttons["gameActions"].firstMatch.exists, "画面が閉じてしまった")
     }
 
     // MARK: - 部品

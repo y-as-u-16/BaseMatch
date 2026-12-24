@@ -136,11 +136,16 @@ final class LanguageSwitchTests: XCTestCase {
     }
 
     /// 画像やスクロールバーの読み上げは OS が付ける文言なので対象にしない。
-    private func visibleLabels(in element: any XCUIElementSnapshot) -> [String] {
-        let isAppText = [.staticText, .button, .navigationBar].contains(element.elementType)
-        let spokenValue = element.value as? String
-        return (isAppText ? [element.label] : [])
+    /// 標準カレンダーのボタンの読み上げも端末の言語で決まるため、画面に見える文字だけを見る。
+    private func visibleLabels(
+        in element: any XCUIElementSnapshot, isInCalendar: Bool = false
+    ) -> [String] {
+        let isInCalendar = isInCalendar || element.identifier == "gameCalendar"
+        let appTextTypes: [XCUIElement.ElementType] = isInCalendar
+            ? [.staticText] : [.staticText, .button, .navigationBar]
+        let spokenValue = isInCalendar ? nil : element.value as? String
+        return (appTextTypes.contains(element.elementType) ? [element.label] : [])
             + [spokenValue].compactMap { $0 }
-            + element.children.flatMap { visibleLabels(in: $0) }
+            + element.children.flatMap { visibleLabels(in: $0, isInCalendar: isInCalendar) }
     }
 }

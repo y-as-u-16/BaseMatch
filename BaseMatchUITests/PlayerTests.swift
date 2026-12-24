@@ -43,23 +43,29 @@ final class PlayerTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
 
         let filter = app.descendants(matching: .any)
-            .matching(identifier: "playerFilter").firstMatch
+            .matching(identifier: "statsFilter").firstMatch
         XCTAssertTrue(filter.waitForExistence(timeout: 10), "絞り込みが出ていない")
 
         // 絞り込む前は複数の選手が並んでいる。
-        XCTAssertTrue(app.staticTexts["田中"].exists, "田中が居ない")
-        XCTAssertTrue(app.staticTexts["佐藤"].exists, "佐藤が居ない")
+        XCTAssertTrue(statsRow("田中").exists, "田中が居ない")
+        XCTAssertTrue(statsRow("佐藤").exists, "佐藤が居ない")
 
         filter.tap()
         Thread.sleep(forTimeInterval: 1)
         app.buttons.matching(NSPredicate(format: "label == %@", "田中")).firstMatch.tap()
         Thread.sleep(forTimeInterval: 1.5)
 
-        XCTAssertTrue(app.staticTexts["田中"].exists, "絞り込み後に田中が消えた")
-        XCTAssertFalse(app.staticTexts["佐藤"].exists, "絞り込みが効いていない")
+        XCTAssertTrue(statsRow("田中").exists, "絞り込み後に田中が消えた")
+        XCTAssertFalse(statsRow("佐藤").exists, "絞り込みが効いていない")
     }
 
     // MARK: - 部品
+
+    /// 表の行は、読み上げのため「田中, 打率 .455, …」の1要素にまとまっている。
+    private func statsRow(_ name: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", name + ", ")).firstMatch
+    }
 
     private func addPlayer(named name: String) {
         app.buttons["設定を開く"].firstMatch.tap()

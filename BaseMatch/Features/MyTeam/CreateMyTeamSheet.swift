@@ -2,7 +2,6 @@ import SwiftUI
 
 struct CreateMyTeamSheet: View {
     @Environment(AppStore.self) private var store
-    @Environment(\.appColors) private var colors
     @Environment(\.dismiss) private var dismiss
 
     @State private var name = ""
@@ -25,12 +24,10 @@ struct CreateMyTeamSheet: View {
                 } footer: {
                     if let errorMessage {
                         Text(errorMessage)
-                            .foregroundStyle(colors.error)
+                            .foregroundStyle(.red)
                     }
                 }
-                .appRowBackground()
             }
-            .appFormStyle()
             .navigationTitle(L10n.addMyTeamTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

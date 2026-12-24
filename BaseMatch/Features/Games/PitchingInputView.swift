@@ -2,8 +2,9 @@ import SwiftUI
 
 struct PitchingInputView: View {
     @Environment(AppStore.self) private var store
-    @Environment(\.appColors) private var colors
     @Environment(\.dismiss) private var dismiss
+
+    private static let maxCount = 99
 
     private let gameId: String?
     private let editRecordId: String?
@@ -52,9 +53,8 @@ struct PitchingInputView: View {
         .navigationTitle(isEditMode ? L10n.editPitchingTitle : L10n.pitchingInputTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        .appScreenBackground()
         .onAppear(perform: populateIfNeeded)
-        .alert(alertMessage ?? "", isPresented: isAlertPresented) {
+        .alert(alertMessage ?? "", isPresented: .isPresent($alertMessage)) {
             Button(L10n.cancelButton, role: .cancel) {}
         }
     }
@@ -71,139 +71,71 @@ struct PitchingInputView: View {
     }
 
     private var formBody: some View {
-        ScrollView {
-            VStack(spacing: Spacing.md) {
-                summaryHeader
-                pitcherCard
-                inningsCard
-                counterGrid
+        Form {
+            Section {
+                PlayerNameRow(label: L10n.pitcherNameLabel, name: $pitcherName, candidates: candidates)
             }
-            .screenContentPadding()
+
+            Section {
+                CountStepper(
+                    label: L10n.pitchingInningsLabel,
+                    value: outsPitched,
+                    valueText: L10n.inningsFromOuts(outsPitched),
+                    // ＋－は 1 回ずつ。1/3 回刻みだと 5 回まで遠い（#60）。
+                    onIncrease: outsPitched < PitchingInputRules.maxOuts
+                        ? { outsPitched = PitchingInputRules.increasedOuts(outsPitched) } : nil,
+                    onDecrease: outsPitched > 1
+                        ? { outsPitched = PitchingInputRules.decreasedOuts(outsPitched) } : nil
+                )
+                .accessibilityIdentifier("inningsStepper")
+
+                LabeledContent {
+                    Picker(L10n.extraOutsLabel, selection: extraOuts) {
+                        ForEach(0..<3, id: \.self) { outs in
+                            Text(verbatim: "\(outs)").tag(outs)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                } label: {
+                    Text(L10n.extraOutsLabel)
+                }
+            }
+
+            Section {
+                counter(L10n.runsLabel, runsBinding)
+                counter(L10n.earnedRunsLabel, earnedRunsBinding)
+                counter(L10n.hitsAllowedLabel, $hitsAllowed)
+                counter(L10n.walksAllowedLabel, $walks)
+                counter(L10n.strikeoutsLabel, $strikeouts)
+                counter(L10n.homeRunsAllowedLabel, $homeRunsAllowed)
+            }
         }
+        .listSectionSpacing(Spacing.md)
         .scrollDismissesKeyboard(.interactively)
-        .appScreenBackground()
-        .safeAreaInset(edge: .bottom) { saveBar }
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(action: save) { Text(L10n.saveButton).fontWeight(.semibold) }
+            }
+        }
     }
 
-    private var isAlertPresented: Binding<Bool> {
-        Binding(
-            get: { alertMessage != nil },
-            set: { if !$0 { alertMessage = nil } }
+    private func counter(_ label: LocalizedStringResource, _ value: Binding<Int>) -> some View {
+        CountStepper(
+            label: label,
+            value: value.wrappedValue,
+            onIncrease: value.wrappedValue < Self.maxCount ? { value.wrappedValue += 1 } : nil,
+            onDecrease: value.wrappedValue > 0 ? { value.wrappedValue -= 1 } : nil
         )
     }
 
-    private var summaryHeader: some View {
-        PrimaryPanel {
-            VStack(spacing: Spacing.xxs) {
-                Text(L10n.pitchingInningsLabel)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(colors.onDarkVariant)
-
-                StatValueText(
-                    value: String(localized: L10n.inningsFromOuts(outsPitched)),
-                    scale: .hero,
-                    weight: .semibold,
-                    color: colors.onDark
-                )
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-
-                Text(L10n.outsLabel(outsPitched))
-                    .font(.footnote)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .foregroundStyle(colors.onDarkVariant)
-
-                Text(L10n.pitchingInputSummary(
-                    String(localized: L10n.inningsFromOuts(outsPitched)),
-                    runs,
-                    earnedRuns
-                ))
-                .font(.caption)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .foregroundStyle(colors.onDarkVariant)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-                .padding(.top, Spacing.xxs)
-            }
-            .frame(maxWidth: .infinity)
-            .animation(.smooth, value: outsPitched)
-            .animation(.smooth, value: runs)
-            .animation(.smooth, value: earnedRuns)
-        }
-    }
-
-    private var pitcherCard: some View {
-        HStack(spacing: Spacing.xs) {
-            Image(systemName: "person")
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(colors.primary)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(L10n.pitcherNameLabel)
-                    .font(.caption)
-                    .foregroundStyle(colors.onSurfaceVariant)
-
-                TextField(String(localized: L10n.pitcherNameLabel), text: $pitcherName)
-                    .font(.body)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-            }
-
-            PlayerPickerMenu(candidates: candidates) { pitcherName = $0 }
-        }
-        .cardStyle()
-    }
-
-    private var inningsCard: some View {
-        VStack(spacing: Spacing.sm) {
-            CounterRow(
-                label: L10n.pitchingInningsLabel,
-                valueLabel: L10n.inningsFromOuts(outsPitched),
-                valueWidth: 88,
-                // ＋－は 1 回ずつ。1/3 回刻みだと下の「+1/3回」と同じ動きで、5 回まで遠い（#60）。
-                onDecrease: { outsPitched = PitchingInputRules.decreasedOuts(outsPitched) },
-                onIncrease: { outsPitched = PitchingInputRules.increasedOuts(outsPitched) }
-            )
-
-            HStack(spacing: Spacing.xs) {
-                ActionButton(title: L10n.addOneThirdInningButton) {
-                    outsPitched = clampOuts(outsPitched + 1)
-                }
-                ActionButton(title: L10n.resetOneInningButton) {
-                    outsPitched = 3
-                }
-            }
-        }
-        .cardStyle()
-    }
-
-    private var counterGrid: some View {
-        LazyVGrid(
-            columns: [GridItem(.flexible(), spacing: Spacing.sm), GridItem(.flexible(), spacing: Spacing.sm)],
-            spacing: Spacing.sm
-        ) {
-            ForEach(counters, id: \.systemImage) { counter in
-                CompactCounterCard(
-                    label: counter.label,
-                    systemImage: counter.systemImage,
-                    value: counter.value
-                )
-            }
-        }
-    }
-
-    private var counters: [(label: LocalizedStringResource, systemImage: String, value: Binding<Int>)] {
-        [
-            (L10n.runsLabel, "arrow.down.circle", runsBinding),
-            (L10n.earnedRunsLabel, "exclamationmark.circle", earnedRunsBinding),
-            (L10n.hitsAllowedLabel, "baseball", $hitsAllowed),
-            (L10n.walksAllowedLabel, "figure.walk", $walks),
-            (L10n.strikeoutsLabel, "xmark.circle", $strikeouts),
-            (L10n.homeRunsAllowedLabel, "baseball.fill", $homeRunsAllowed),
-        ]
+    /// 投球回の端数（1/3 回 = 1 アウト）。
+    private var extraOuts: Binding<Int> {
+        Binding(
+            get: { outsPitched % 3 },
+            set: { outsPitched = clampOuts(outsPitched / 3 * 3 + $0) }
+        )
     }
 
     // onChange で連動させると、矛盾した既存記録を開いただけで両方が発火し、値が入れ替わる。
@@ -219,16 +151,6 @@ struct PitchingInputView: View {
             get: { earnedRuns },
             set: { (runs, earnedRuns) = PitchingInputRules.settingEarnedRuns($0, runs: runs) }
         )
-    }
-
-    private var saveBar: some View {
-        ActionButton(
-            title: L10n.saveButton,
-            systemImage: "checkmark",
-            isProminent: true,
-            action: save
-        )
-        .appBottomBar()
     }
 
     private func clampOuts(_ value: Int) -> Int {
@@ -296,60 +218,5 @@ struct PitchingInputView: View {
     private var defaultName: String? {
         let myTeamId = gameId.flatMap { store.game(id: $0)?.myTeamId }
         return store.defaultPlayerName(myTeamId: myTeamId)
-    }
-}
-
-private struct CompactCounterCard: View {
-    @Environment(\.appColors) private var colors
-
-    let label: LocalizedStringResource
-    let systemImage: String
-    @Binding var value: Int
-
-    @State private var tapCount = 0
-
-    var body: some View {
-        VStack(spacing: Spacing.xs) {
-            Label(label, systemImage: systemImage)
-                .font(.caption.weight(.semibold))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(colors.onSurfaceVariant)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            HStack(spacing: Spacing.xxs) {
-                stepButton(systemImage: "minus") { value = max(0, value - 1) }
-
-                StatValueText(
-                    value: "\(value)",
-                    scale: .standard,
-                    weight: .semibold,
-                    color: value > 0 ? colors.primary : colors.onSurfaceVariant
-                )
-                .frame(maxWidth: .infinity)
-
-                stepButton(systemImage: "plus") { value = min(99, value + 1) }
-            }
-        }
-        .padding(.horizontal, Spacing.xs)
-        .padding(.vertical, Spacing.sm)
-        .cardStyle(padding: 0)
-        .sensoryFeedback(.selection, trigger: tapCount)
-    }
-
-    private func stepButton(systemImage: String, action: @escaping () -> Void) -> some View {
-        Button {
-            tapCount += 1
-            action()
-        } label: {
-            Image(systemName: systemImage)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(colors.primary)
-                .frame(width: Layout.minTapTarget, height: Layout.minTapTarget)
-                .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(systemImage == "plus" ? L10n.incrementAccessibilityLabel(String(localized: label)) : L10n.decrementAccessibilityLabel(String(localized: label)))
     }
 }

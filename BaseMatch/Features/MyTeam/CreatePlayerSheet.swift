@@ -2,7 +2,6 @@ import SwiftUI
 
 struct CreatePlayerSheet: View {
     @Environment(AppStore.self) private var store
-    @Environment(\.appColors) private var colors
     @Environment(\.dismiss) private var dismiss
 
     let myTeamId: String
@@ -26,12 +25,10 @@ struct CreatePlayerSheet: View {
                 } footer: {
                     if let errorMessage {
                         Text(errorMessage)
-                            .foregroundStyle(colors.error)
+                            .foregroundStyle(.red)
                     }
                 }
-                .appRowBackground()
             }
-            .appFormStyle()
             .navigationTitle(L10n.addPlayerTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -2,12 +2,11 @@ import SwiftUI
 
 struct PlateAppearanceInputView: View {
     @Environment(AppStore.self) private var store
-    @Environment(\.appColors) private var colors
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private static let topAnchor = "top"
+    private static let maxCount = 99
 
     private let gameId: String?
     private let editRecordId: String?
@@ -18,6 +17,7 @@ struct PlateAppearanceInputView: View {
     @State private var alertMessage: LocalizedStringResource?
     @State private var isPopulated = false
     @State private var savedMessage: LocalizedStringResource?
+    @FocusState private var isNameFocused: Bool
 
     init(gameId: String) {
         self.gameId = gameId
@@ -30,12 +30,6 @@ struct PlateAppearanceInputView: View {
     }
 
     private var isEditMode: Bool { editRecordId != nil }
-
-    /// 縦持ちの横並びだと、この大きさから「保存して次へ」が折り返す。
-    /// 横持ちは高さが足りず幅が余るため、縦に積まない。
-    private var isStackedSaveBar: Bool {
-        dynamicTypeSize >= .xxLarge && verticalSizeClass != .compact
-    }
 
     private var editingRecord: PlateAppearance? {
         editRecordId.flatMap { store.plateAppearance(id: $0) }
@@ -58,9 +52,8 @@ struct PlateAppearanceInputView: View {
         .navigationTitle(isEditMode ? L10n.editPlateAppearanceTitle : L10n.plateAppearanceInputTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        .appScreenBackground()
         .onAppear(perform: populateIfNeeded)
-        .alert(alertMessage ?? "", isPresented: isAlertPresented) {
+        .alert(alertMessage ?? "", isPresented: .isPresent($alertMessage)) {
             Button(L10n.cancelButton, role: .cancel) {}
         }
     }
@@ -78,201 +71,121 @@ struct PlateAppearanceInputView: View {
 
     private var formBody: some View {
         ScrollViewReader { proxy in
-            formContent
-                .safeAreaInset(edge: .bottom) { saveBar(scrollProxy: proxy) }
-        }
-    }
+            Form {
+                if let savedMessage {
+                    savedLabel(savedMessage).id(Self.topAnchor)
+                }
 
-    private var formContent: some View {
-        ScrollView {
-            VStack(spacing: Spacing.lg) {
-                summaryHeader
-                    .id(Self.topAnchor)
-                batterCard
-                resultSection(
-                    title: L10n.hitSectionTitle,
-                    options: PlateAppearanceResultOption.hitOptions,
-                    tint: colors.primary
-                )
-                // 四球はよく出るのに、アウトの 8 個の下だとスクロールしないと押せないため上に置く。
-                resultSection(
-                    title: L10n.onBaseSectionTitle,
-                    options: PlateAppearanceResultOption.onBaseOptions,
-                    tint: colors.gold,
-                    selectedForeground: colors.onGold
-                )
-                resultSection(
-                    title: L10n.outSectionTitle,
-                    options: PlateAppearanceResultOption.outOptions,
-                    tint: colors.lossColor
-                )
+                Section {
+                    PlayerNameRow(label: L10n.batterNameLabel, name: $draft.batterName, candidates: candidates)
+                        .focused($isNameFocused)
+                    inningStepper
+                    rbiStepper
+                }
+
+                resultSection(title: L10n.hitSectionTitle, options: PlateAppearanceResultOption.hitOptions)
+                // 四球はよく出るのに、アウトの 8 個の下だと探しにくいため上に置く。
+                resultSection(title: L10n.onBaseSectionTitle, options: PlateAppearanceResultOption.onBaseOptions)
+                resultSection(title: L10n.outSectionTitle, options: PlateAppearanceResultOption.outOptions)
             }
-            .screenContentPadding()
+            .listSectionSpacing(Spacing.xs)
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar { saveItems() }
+            .task(id: savedMessage) {
+                guard savedMessage != nil else { return }
+                // 表示が増えた後の高さで合わせないと、大きい文字では上のバーに隠れる。
+                try? await Task.sleep(for: .milliseconds(100))
+                withAnimation(.smooth) { proxy.scrollTo(Self.topAnchor, anchor: .top) }
+            }
         }
-        .scrollDismissesKeyboard(.interactively)
-        .appScreenBackground()
     }
 
-    private var isAlertPresented: Binding<Bool> {
-        Binding(
-            get: { alertMessage != nil },
-            set: { if !$0 { alertMessage = nil } }
+    /// 見出しに置くと scrollTo が効かず、大きい文字で上のバーに隠れるため、独立した行にする。
+    private func savedLabel(_ message: LocalizedStringResource) -> some View {
+        Section {
+            Label {
+                Text(message)
+            } icon: {
+                Image(systemName: "checkmark.circle.fill")
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.accentColor)
+            .listRowBackground(Color.clear)
+        }
+    }
+
+    private var inningStepper: some View {
+        CountStepper(
+            label: L10n.inningLabel,
+            value: draft.inning,
+            onIncrease: draft.inning < Self.maxCount ? { draft.inning += 1 } : nil,
+            onDecrease: draft.inning > 1 ? { draft.inning -= 1 } : nil
         )
+        .accessibilityIdentifier("inningStepper")
     }
 
-    private var summaryHeader: some View {
-        PrimaryPanel {
-            VStack(spacing: Spacing.xxs) {
-                if let selected = draft.selected {
-                    Text(selected.detail.localizedLabel)
-                        .font(.title2.weight(.bold))
-                        .fontDesign(.rounded)
-                        .foregroundStyle(colors.onDark)
-                        .contentTransition(.opacity)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                } else {
-                    Text(L10n.selectPlateAppearanceResultMessage)
-                        .font(.subheadline)
-                        .foregroundStyle(colors.onDarkVariant)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.7)
-                }
-
-                Text(L10n.plateAppearanceSummary(
-                    draft.inning,
-                    String(localized: draft.selected?.detail.localizedLabel ?? L10n.notSelectedLabel),
-                    draft.rbi
-                ))
-                .font(.footnote)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .foregroundStyle(colors.onDarkVariant)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .animation(.smooth, value: draft.selected)
-        .animation(.smooth, value: draft.inning)
-        .animation(.smooth, value: draft.rbi)
-    }
-
-    private var batterCard: some View {
-        VStack(spacing: Spacing.sm) {
-            HStack(spacing: Spacing.xs) {
-                Image(systemName: "person")
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(colors.primary)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(L10n.batterNameLabel)
-                        .font(.caption)
-                        .foregroundStyle(colors.onSurfaceVariant)
-
-                    TextField(String(localized: L10n.batterNameLabel), text: $draft.batterName)
-                        .font(.body)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                }
-
-                PlayerPickerMenu(candidates: candidates) { draft.batterName = $0 }
-            }
-            .padding(.vertical, Spacing.xxs)
-
-            Divider()
-
-            CounterRow(
-                label: L10n.inningLabel,
-                valueLabel: L10n.inningsShort(draft.inning),
-                onDecrease: { draft.inning = max(1, draft.inning - 1) },
-                onIncrease: { draft.inning = min(99, draft.inning + 1) }
-            )
-
-            CounterRow(
-                label: L10n.rbiLabel,
-                valueLabel: "\(draft.rbi)",
-                onDecrease: { draft.decreaseRBI() },
-                onIncrease: { draft.rbi = min(99, draft.rbi + 1) }
-            )
-        }
-        .cardStyle()
+    private var rbiStepper: some View {
+        CountStepper(
+            label: L10n.rbiLabel,
+            value: draft.rbi,
+            onIncrease: draft.rbi < Self.maxCount ? { draft.rbi += 1 } : nil,
+            onDecrease: draft.rbi > draft.minimumRBI ? { draft.decreaseRBI() } : nil
+        )
+        .accessibilityIdentifier("rbiStepper")
     }
 
     private func resultSection(
         title: LocalizedStringResource,
-        options: [PlateAppearanceResultOption],
-        tint: Color,
-        selectedForeground: Color? = nil
+        options: [PlateAppearanceResultOption]
     ) -> some View {
-        AppSection(title: title) {
+        let columnCount = dynamicTypeSize.isAccessibilitySize ? 2 : 4
+
+        return Section {
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 100), spacing: Spacing.xs)],
+                columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.xs), count: columnCount),
                 spacing: Spacing.xs
             ) {
                 ForEach(options) { option in
-                    SelectionChip(
-                        title: option.detail.localizedLabel,
-                        systemImage: option.detail.systemImage,
-                        tint: tint,
-                        selectedForeground: selectedForeground,
-                        isSelected: draft.selected == option,
-                        action: {
-                            draft.select(option)
-                            savedMessage = nil
-                        }
-                    )
-                    .accessibilityIdentifier("chip-\(option.detail.rawValue)")
+                    ResultButton(detail: option.detail, isSelected: draft.selected == option) {
+                        draft.select(option)
+                        // 下のボタンはキーボードに隠れるため、結果を選んだら閉じる。
+                        isNameFocused = false
+                        savedMessage = nil
+                    }
                 }
             }
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        } header: {
+            Text(title)
         }
     }
 
-    private func saveBar(scrollProxy: ScrollViewProxy) -> some View {
-        VStack(spacing: Spacing.xs) {
-            if let savedMessage {
-                Label {
-                    Text(savedMessage)
-                } icon: {
-                    Image(systemName: "checkmark.circle.fill")
+    @ToolbarContentBuilder
+    private func saveItems() -> some ToolbarContent {
+        if isEditMode {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(action: save) { Text(L10n.saveButton).fontWeight(.semibold) }
+                    .disabled(draft.selected == nil)
+            }
+        } else {
+            ToolbarItem(placement: .bottomBar) {
+                Button(action: save) { Text(L10n.saveButton) }
+                    .disabled(draft.selected == nil)
+            }
+            bottomBarSpacer
+            // 新規入力は続けて何打席も入れる使い方が主なので、「保存して次へ」を主ボタンにする。
+            ToolbarItem(placement: .bottomBar) {
+                Button {
+                    saveAndNext()
+                } label: {
+                    Text(L10n.saveAndNextButton).fontWeight(.semibold)
                 }
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(colors.primary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-            }
-
-            if isEditMode {
-                saveButton(isProminent: true)
-            } else if isStackedSaveBar {
-                VStack(spacing: Spacing.xs) { newRecordButtons(scrollProxy: scrollProxy) }
-            } else {
-                HStack(spacing: Spacing.xs) { newRecordButtons(scrollProxy: scrollProxy) }
+                .primaryActionStyle()
+                .disabled(draft.selected == nil)
+                .accessibilityIdentifier("saveAndNext")
             }
         }
-        .disabled(draft.selected == nil)
-        .appBottomBar()
-        .animation(.smooth, value: savedMessage)
-    }
-
-    private func saveButton(isProminent: Bool) -> some View {
-        ActionButton(
-            title: L10n.saveButton,
-            systemImage: "checkmark",
-            isProminent: isProminent,
-            action: save
-        )
-    }
-
-    @ViewBuilder
-    private func newRecordButtons(scrollProxy: ScrollViewProxy) -> some View {
-        // 新規入力は続けて何打席も入れる使い方が主なので、「保存して次へ」を主ボタンにする。
-        ActionButton(title: L10n.saveAndNextButton, systemImage: "arrow.right", isProminent: true) {
-            saveAndNext(scrollProxy: scrollProxy)
-        }
-        .accessibilityIdentifier("saveAndNext")
-        saveButton(isProminent: false)
     }
 
     private func populateIfNeeded() {
@@ -310,7 +223,7 @@ struct PlateAppearanceInputView: View {
         return name
     }
 
-    private func saveAndNext(scrollProxy: ScrollViewProxy) {
+    private func saveAndNext() {
         guard let gameId, let result = draft.selected, let name = validatedBatterName() else { return }
 
         let saved = store.addPlateAppearance(
@@ -331,7 +244,6 @@ struct PlateAppearanceInputView: View {
         let message = L10n.plateAppearanceSaved(name, String(localized: result.detail.localizedLabel))
         savedMessage = message
         announce(message)
-        withAnimation(.smooth) { scrollProxy.scrollTo(Self.topAnchor, anchor: .top) }
     }
 
     private func announce(_ message: LocalizedStringResource) {
@@ -367,3 +279,47 @@ struct PlateAppearanceInputView: View {
     }
 }
 
+private struct ResultButton: View {
+    let detail: PlateAppearanceResultDetail
+    let isSelected: Bool
+    let action: () -> Void
+
+    @ScaledMetric(relativeTo: .title2) private var minHeight: CGFloat = 54
+
+    private var shortLabel: String { String(localized: detail.shortLabel) }
+    private var fullLabel: String { String(localized: detail.localizedLabel) }
+
+    /// 日本語は略号を使わないため、名称だけを1行で出す。
+    private var hasAbbreviation: Bool { shortLabel != fullLabel }
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 0) {
+                if hasAbbreviation {
+                    Text(shortLabel)
+                        .scoreFont(23)
+                    Text(fullLabel)
+                        .font(.caption2)
+                } else {
+                    Text(fullLabel)
+                        .font(.headline)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .padding(.horizontal, Spacing.xxs)
+            .frame(maxWidth: .infinity, minHeight: minHeight)
+            .foregroundStyle(isSelected ? Color(.systemBackground) : .primary)
+            .background(
+                isSelected ? Color.accentColor : Color(.secondarySystemGroupedBackground),
+                in: .rect(cornerRadius: Radius.button, style: .continuous)
+            )
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: isSelected) { _, selected in selected }
+        .accessibilityLabel(fullLabel)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("chip-\(detail.rawValue)")
+    }
+}

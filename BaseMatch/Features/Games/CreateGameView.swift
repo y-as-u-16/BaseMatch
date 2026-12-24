@@ -2,7 +2,6 @@ import SwiftUI
 
 struct CreateGameView: View {
     @Environment(AppStore.self) private var store
-    @Environment(\.appColors) private var colors
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openCreatedGame) private var openCreatedGame
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -87,7 +86,6 @@ struct CreateGameView: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        .appScreenBackground()
         .onAppear(perform: populateIfNeeded)
     }
 
@@ -107,19 +105,13 @@ struct CreateGameView: View {
 
     private var formBody: some View {
         Form {
-            Group {
-                matchupSection
-                myTeamSection
-                battingOrderSection
-                scoreSection
-                inningsSection
-            }
-            .appRowBackground()
+            matchupSection
+            myTeamSection
+            battingOrderSection
+            inningsSection
+            scoreSection
         }
         .scrollDismissesKeyboard(.interactively)
-        // Group 側に付けるとスクロールビューまで届かないため、Form に直接指定する。
-        .appFormStyle()
-        .appScreenBackground()
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(submitLabel, action: submit)
@@ -160,7 +152,7 @@ struct CreateGameView: View {
         } footer: {
             if let awayTeamNameError {
                 Text(awayTeamNameError)
-                    .foregroundStyle(colors.error)
+                    .foregroundStyle(.red)
             }
         }
     }
@@ -170,7 +162,7 @@ struct CreateGameView: View {
             if store.myTeams.isEmpty {
                 Text(L10n.noMyTeamsForGameSubtitle)
                     .font(.footnote)
-                    .foregroundStyle(colors.onSurfaceVariant)
+                    .foregroundStyle(.secondary)
             } else {
                 Picker(L10n.myTeamSelectLabel, selection: myTeamSelection) {
                     ForEach(store.myTeams) { team in
@@ -194,7 +186,7 @@ struct CreateGameView: View {
         } footer: {
             if let myTeamError {
                 Text(myTeamError)
-                    .foregroundStyle(colors.error)
+                    .foregroundStyle(.red)
             }
         }
     }
@@ -257,11 +249,11 @@ struct CreateGameView: View {
         VStack(spacing: Spacing.xxs) {
             Text(half)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(colors.onSurfaceVariant)
+                .foregroundStyle(.secondary)
 
             Text(teamName)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(colors.primary)
+                .foregroundStyle(.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
@@ -329,10 +321,10 @@ struct CreateGameView: View {
         VStack(spacing: 0) {
             Text(half)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(colors.onSurfaceVariant)
+                .foregroundStyle(.secondary)
             Text(teamName)
                 .font(.caption2)
-                .foregroundStyle(colors.onSurfaceVariant)
+                .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -362,10 +354,11 @@ struct CreateGameView: View {
         VStack(spacing: Spacing.xxs) {
             Text(name)
                 .font(.caption2)
-                .foregroundStyle(colors.onSurfaceVariant)
+                .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            StatValueText(value: "\(score)", scale: .standard, weight: .semibold, color: colors.primary)
+            Text(verbatim: "\(score)")
+                .scoreFont(28)
         }
         .frame(minWidth: 60)
     }
@@ -502,7 +495,6 @@ struct CreateGameView: View {
 }
 
 private struct InningScoreRow: View {
-    @Environment(\.appColors) private var colors
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let inning: Int
@@ -558,7 +550,7 @@ private struct InningScoreRow: View {
     private var inningLabel: some View {
         Text(L10n.inningNumberLabel(inning))
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(colors.onSurface)
+            .foregroundStyle(.primary)
             .monospacedDigit()
     }
 
@@ -571,17 +563,15 @@ private struct InningScoreRow: View {
     ) -> some View {
         Stepper(value: value, in: range) {
             HStack(spacing: Spacing.xxs) {
-                Text(showsTeamName ? "\(String(localized: half))　\(teamName)" : String(localized: half))
-                    .font(.caption)
-                    .foregroundStyle(colors.onSurfaceVariant)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                StatValueText(
-                    value: "\(value.wrappedValue)",
-                    scale: .compact,
-                    weight: .semibold,
-                    color: colors.primary
-                )
+                if showsTeamName {
+                    Text(verbatim: "\(String(localized: half)) \(teamName)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                Text(verbatim: "\(value.wrappedValue)")
+                    .scoreFont(22)
             }
         }
         .sensoryFeedback(.selection, trigger: value.wrappedValue)

@@ -3,7 +3,6 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppStore.self) private var store
     @Environment(AppSettings.self) private var settings
-    @Environment(\.appColors) private var colors
     @Environment(\.dismiss) private var dismiss
 
     @State private var isCreateTeamPresented = false
@@ -45,7 +44,7 @@ struct SettingsView: View {
                     isCreateTeamPresented = true
                 } label: {
                     Label(L10n.addMyTeamButton, systemImage: "plus")
-                        .foregroundStyle(colors.primary)
+                        .foregroundStyle(Color.accentColor)
                 }
             } header: {
                 Text(L10n.settingsMyTeamSection)
@@ -61,7 +60,6 @@ struct SettingsView: View {
                     }
                 }
             }
-            .appRowBackground()
 
             ForEach(store.myTeams) { team in
                 Section {
@@ -91,7 +89,7 @@ struct SettingsView: View {
                         teamForNewPlayer = team
                     } label: {
                         Label(L10n.addPlayerButton, systemImage: "person.badge.plus")
-                            .foregroundStyle(colors.primary)
+                            .foregroundStyle(Color.accentColor)
                     }
                 } header: {
                     Text("\(team.name) — \(String(localized: L10n.playerSectionTitle))")
@@ -102,7 +100,6 @@ struct SettingsView: View {
                         Text(L10n.setDefaultPlayerHint)
                     }
                 }
-                .appRowBackground()
             }
 
             Section(L10n.settingsAppearanceSection) {
@@ -118,18 +115,17 @@ struct SettingsView: View {
                     }
                 }
             }
-            .appRowBackground()
 
             // App Review Guideline 5.1.1(i) がアプリ内からのアクセスを必須としている。
             Section(L10n.settingsAboutSection) {
                 Link(destination: Self.privacyPolicyURL) {
                     HStack {
                         Label(L10n.settingsPrivacyPolicy, systemImage: "hand.raised")
-                            .foregroundStyle(colors.onSurface)
+                            .foregroundStyle(.primary)
                         Spacer(minLength: Spacing.xs)
                         Image(systemName: "arrow.up.right")
                             .font(.footnote)
-                            .foregroundStyle(colors.onSurfaceVariant)
+                            .foregroundStyle(.secondary)
                             .accessibilityHidden(true)
                     }
                 }
@@ -140,10 +136,8 @@ struct SettingsView: View {
                     Text(L10n.settingsVersion)
                 }
             }
-            .appRowBackground()
         }
         .listStyle(.insetGrouped)
-        .appFormStyle()
         // LocalizedStringResource のまま渡すと、表示中に言語を変えても見出しだけ更新されない。
         .navigationTitle(String(localized: L10n.settingsTitle))
         .navigationBarTitleDisplayMode(.large)
@@ -222,20 +216,19 @@ struct SettingsView: View {
 }
 
 private struct PlayerRow: View {
-    @Environment(\.appColors) private var colors
 
     let player: Player
 
     var body: some View {
         HStack(spacing: Spacing.sm) {
             Text(player.name)
-                .foregroundStyle(colors.onSurface)
+                .foregroundStyle(.primary)
                 .lineLimit(1)
 
             Spacer(minLength: Spacing.xs)
 
             if player.isDefault {
-                StatusBadge(title: L10n.defaultPlayerBadge, tint: colors.primary)
+                DefaultBadge(title: L10n.defaultPlayerBadge)
                     .transition(.scale.combined(with: .opacity))
             }
         }
@@ -247,7 +240,6 @@ private struct PlayerRow: View {
 }
 
 private struct MyTeamRow: View {
-    @Environment(\.appColors) private var colors
 
     let team: MyTeam
     let onSetDefault: () -> Void
@@ -257,13 +249,13 @@ private struct MyTeamRow: View {
             HStack(spacing: Spacing.sm) {
                 Label(team.name, systemImage: "shield")
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(colors.onSurface)
-                    .lineLimit(1)
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
 
                 Spacer(minLength: Spacing.xs)
 
                 if team.isDefault {
-                    StatusBadge(title: L10n.defaultMyTeamBadge, tint: colors.primary)
+                    DefaultBadge(title: L10n.defaultMyTeamBadge)
                             .transition(.scale.combined(with: .opacity))
                 }
             }
@@ -277,5 +269,15 @@ private struct MyTeamRow: View {
         .sensoryFeedback(.selection, trigger: team.isDefault)
         .accessibilityAddTraits(team.isDefault ? [.isSelected] : [])
         .accessibilityHint(team.isDefault ? "" : L10n.setDefaultMyTeamAccessibility)
+    }
+}
+
+private struct DefaultBadge: View {
+    let title: LocalizedStringResource
+
+    var body: some View {
+        Text(title)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
     }
 }
