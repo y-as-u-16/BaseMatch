@@ -17,18 +17,14 @@ final class EditRecordTests: XCTestCase {
     func testEditPlateAppearanceRestoresAndSaves() throws {
         openTodaysGame()
 
-        // デモデータの先頭打席は「田中 / 二塁打」。長押しで編集へ。
-        let row = app.staticTexts["田中"].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "打席の行が見つからない")
-        row.press(forDuration: 1.2)
-        Thread.sleep(forTimeInterval: 1.5)
-
-        let editItem = app.buttons.matching(
-            NSPredicate(format: "label == %@", "編集")
-        ).firstMatch
-        XCTAssertTrue(editItem.waitForExistence(timeout: 5), "編集メニューが出ない")
-        editItem.tap()
-        Thread.sleep(forTimeInterval: 2)
+        // デモデータの先頭の打者は「田中」、その1打席目が「二塁打」。
+        let row = app.batterRow("田中")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "打者の行が見つからない")
+        XCTAssertFalse(row.label.contains("本塁打"))
+        row.tap()
+        let appearance = app.buttons["plateAppearance"].firstMatch
+        XCTAssertTrue(appearance.waitForExistence(timeout: 5), "打席の行が開かない")
+        appearance.tap()
 
         // 既存の値が復元されている。二塁打が選択済みで、打者名も入っている。
         let nameField = app.textFields.firstMatch
@@ -50,10 +46,8 @@ final class EditRecordTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
 
         // 詳細画面に戻り、変更が反映されている。
-        let updated = app.staticTexts.containing(
-            NSPredicate(format: "label CONTAINS %@", "本塁打")
-        ).firstMatch
-        XCTAssertTrue(updated.waitForExistence(timeout: 10), "変更が反映されていない")
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.label.contains("本塁打"), "変更が反映されていない: \(row.label)")
     }
 
     // MARK: - 部品

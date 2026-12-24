@@ -17,6 +17,7 @@ final class DeleteRecordTests: XCTestCase {
     func testDeleteGameFromDetail() throws {
         openTodaysGame()
 
+        app.buttons["gameActions"].firstMatch.tap()
         let deleteButton = app.buttons["deleteGame"].firstMatch
         XCTAssertTrue(deleteButton.waitForExistence(timeout: 10), "削除ボタンが見つからない")
         deleteButton.tap()
@@ -35,11 +36,16 @@ final class DeleteRecordTests: XCTestCase {
             NSPredicate(format: "label CONTAINS %@", "この日の試合はありません")
         ).firstMatch
         XCTAssertTrue(emptyLabel.waitForExistence(timeout: 10), "試合が消えていない")
+
+        let today = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "今日, ")).firstMatch
+        XCTAssertTrue(today.exists, "カレンダーに今日の日付が無い")
+        XCTAssertNotEqual(today.value as? String, "勝ち", "消した試合の勝敗がカレンダーに残っている")
     }
 
     func testCancelKeepsGame() throws {
         openTodaysGame()
 
+        app.buttons["gameActions"].firstMatch.tap()
         app.buttons["deleteGame"].firstMatch.tap()
         Thread.sleep(forTimeInterval: 1)
 
@@ -52,13 +58,17 @@ final class DeleteRecordTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
 
         // 詳細画面に留まっている。
-        XCTAssertTrue(app.buttons["deleteGame"].firstMatch.exists, "画面が閉じてしまった")
+        XCTAssertTrue(app.buttons["gameActions"].firstMatch.exists, "画面が閉じてしまった")
     }
 
     // MARK: - 部品
 
     private func openTodaysGame() {
         app.tabBars.buttons.element(boundBy: 1).tap()
+        let markedToday = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@ AND value == %@", "今日, ", "勝ち")
+        ).firstMatch
+        XCTAssertTrue(markedToday.waitForExistence(timeout: 5), "カレンダーに勝敗が出ていない")
         Thread.sleep(forTimeInterval: 1.5)
 
         let card = app.descendants(matching: .any)

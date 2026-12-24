@@ -27,7 +27,7 @@ final class CreateGameFlowTests: XCTestCase {
         let addPlateAppearance = app.descendants(matching: .any)
             .matching(identifier: "addPlateAppearance").firstMatch
         XCTAssertTrue(addPlateAppearance.waitForExistence(timeout: 10), "作成後に試合詳細へ進まない")
-        XCTAssertTrue(app.staticTexts["Reds"].exists, "作った試合の詳細ではない")
+        XCTAssertTrue(app.staticTexts["Reds"].firstMatch.exists, "作った試合の詳細ではない")
         XCTAssertTrue(app.staticTexts["試合中"].exists, "得点の無い試合が試合中と出ない")
 
         app.navigationBars.buttons.element(boundBy: 0).tap()

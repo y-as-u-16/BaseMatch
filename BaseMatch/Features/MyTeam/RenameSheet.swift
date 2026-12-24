@@ -2,7 +2,6 @@ import SwiftUI
 
 struct RenameSheet: View {
     @Environment(AppStore.self) private var store
-    @Environment(\.appColors) private var colors
     @Environment(\.dismiss) private var dismiss
 
     let title: LocalizedStringResource
@@ -51,12 +50,10 @@ struct RenameSheet: View {
                 } footer: {
                     if let errorMessage {
                         Text(errorMessage)
-                            .foregroundStyle(colors.error)
+                            .foregroundStyle(.red)
                     }
                 }
-                .appRowBackground()
             }
-            .appFormStyle()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

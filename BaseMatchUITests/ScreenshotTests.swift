@@ -12,7 +12,7 @@ final class ScreenshotTests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-seedDemoData"]
         app.launch()
-        // スプラッシュ 1.5 秒 + 遷移アニメーション
+        // スプラッシュと遷移アニメーションが終わるまで
         Thread.sleep(forTimeInterval: 4)
     }
 

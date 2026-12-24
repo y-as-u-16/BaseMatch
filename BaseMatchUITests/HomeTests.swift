@@ -21,7 +21,7 @@ final class HomeTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
 
         XCTAssertTrue(
-            app.buttons["deleteGame"].firstMatch.waitForExistence(timeout: 10),
+            app.buttons["addPlateAppearance"].firstMatch.waitForExistence(timeout: 10),
             "試合詳細へ遷移していない"
         )
     }

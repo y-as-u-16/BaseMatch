@@ -34,9 +34,9 @@ let en = [
 ]
 let shots = lang == "ja" ? ja : en
 
-// ブランドカラー（AppTheme の fieldGreen 系）
-let top = NSColor(srgbRed: 0.106, green: 0.263, blue: 0.196, alpha: 1)
-let bottom = NSColor(srgbRed: 0.043, green: 0.129, blue: 0.094, alpha: 1)
+// 掲載画像とアプリの色味をそろえるため、ライトの AccentColor（#057538）を起点にする。
+let top = NSColor(srgbRed: 0.020, green: 0.459, blue: 0.220, alpha: 1)
+let bottom = NSColor(srgbRed: 0.008, green: 0.220, blue: 0.106, alpha: 1)
 
 for shot in shots {
     let srcPath = "\(srcDir)/\(shot.file).png"

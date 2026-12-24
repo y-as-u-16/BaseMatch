@@ -33,21 +33,14 @@ enum L10n {
     static var homeHeadline: LocalizedStringResource { t("home.headline") }
     static var homeDescription: LocalizedStringResource { t("home.description") }
     static var seasonSummaryTitle: LocalizedStringResource { t("home.seasonSummary.title") }
-    static var seasonGamesMetricLabel: LocalizedStringResource { t("home.metric.games") }
     static var seasonRecordMetricLabel: LocalizedStringResource { t("home.metric.record") }
-    static var seasonRunsMetricLabel: LocalizedStringResource { t("home.metric.runs") }
     static var seasonAverageMetricLabel: LocalizedStringResource { t("home.metric.average") }
     static var seasonEraMetricLabel: LocalizedStringResource { t("home.metric.era") }
     static var recordGameButton: LocalizedStringResource { t("home.button.recordGame") }
-    static var viewStatsButton: LocalizedStringResource { t("home.button.viewStats") }
     static var recentGamesTitle: LocalizedStringResource { t("home.recentGames.title") }
-    static var homeEmptyGames: LocalizedStringResource { t("home.empty.games") }
 
     static func seasonSummarySubtitle(_ year: Int) -> LocalizedStringResource {
         t("home.seasonSummary.subtitle \(plainNumber(year))")
-    }
-    static func seasonGamesCount(_ count: Int) -> LocalizedStringResource {
-        t("home.metric.gamesCount \(count)")
     }
     static func seasonRecordLabel(_ wins: Int, _ losses: Int, _ draws: Int) -> LocalizedStringResource {
         t("home.metric.recordValue \(wins) \(losses) \(draws)")
@@ -68,7 +61,6 @@ enum L10n {
     // Record / calendar
     static var recordTitle: LocalizedStringResource { t("record.title") }
     static var addGameButton: LocalizedStringResource { t("record.addGame") }
-    static var selectedDateGamesTitle: LocalizedStringResource { t("record.selectedDateGames") }
     static var noGamesOnSelectedDate: LocalizedStringResource { t("record.noGamesOnDate") }
     static var playerSectionTitle: LocalizedStringResource { t("player.sectionTitle") }
     static var addPlayerButton: LocalizedStringResource { t("player.addButton") }
@@ -85,11 +77,7 @@ enum L10n {
     static var gameResultInProgress: LocalizedStringResource { t("game.result.inProgress") }
     static var gameResultLoss: LocalizedStringResource { t("game.result.loss") }
 
-    static var selectMonthTitle: LocalizedStringResource { t("record.selectMonth") }
     static var jumpToTodayButton: LocalizedStringResource { t("record.jumpToToday") }
-    static var todayLabel: LocalizedStringResource { t("record.today") }
-    static var previousMonthTooltip: LocalizedStringResource { t("record.previousMonth") }
-    static var nextMonthTooltip: LocalizedStringResource { t("record.nextMonth") }
 
     // Create / edit game
     static var createGameTitle: LocalizedStringResource { t("game.create.title") }
@@ -134,7 +122,6 @@ enum L10n {
     static var gameNotFound: LocalizedStringResource { t("game.notFound") }
     static var addPlateAppearanceButton: LocalizedStringResource { t("game.detail.addPlateAppearance") }
     static var addPitchingButton: LocalizedStringResource { t("game.detail.addPitching") }
-    static var plateAppearanceRecordsTitle: LocalizedStringResource { t("game.detail.plateAppearances") }
     static var emptyPlateAppearances: LocalizedStringResource { t("game.detail.emptyPlateAppearances") }
     static var lineScoreTitle: LocalizedStringResource { t("game.detail.lineScore") }
     static var lineScoreTotalHeader: LocalizedStringResource { t("game.detail.lineScoreTotal") }
@@ -144,7 +131,6 @@ enum L10n {
     static func lineScoreSpokenRow(_ team: String, _ innings: String, _ total: Int) -> LocalizedStringResource {
         t("game.detail.lineScoreSpokenRow \(team) \(innings) \(total)")
     }
-    static var pitchingRecordsTitle: LocalizedStringResource { t("game.detail.pitchingRecords") }
     static var emptyPitchingAppearances: LocalizedStringResource { t("game.detail.emptyPitching") }
 
     static func plateAppearanceListSubtitle(_ inning: String, _ rbi: Int) -> LocalizedStringResource {
@@ -153,14 +139,9 @@ enum L10n {
     static func pitchingOutsTitle(_ innings: String) -> LocalizedStringResource {
         t("game.detail.pitchingOuts \(innings)")
     }
-    static func pitchingListSubtitle(_ runs: Int, _ earnedRuns: Int, _ strikeouts: Int) -> LocalizedStringResource {
-        t("game.detail.pitchingSubtitle \(runs) \(earnedRuns) \(strikeouts)")
-    }
 
     // Plate appearance input
     static var plateAppearanceInputTitle: LocalizedStringResource { t("pa.input.title") }
-    static var selectPlateAppearanceResultMessage: LocalizedStringResource { t("pa.selectResultMessage") }
-    static var notSelectedLabel: LocalizedStringResource { t("common.notSelected") }
     static var playerNameRequired: LocalizedStringResource { t("validation.playerNameRequired") }
     static var batterNameLabel: LocalizedStringResource { t("pa.field.batterName") }
     static var inningLabel: LocalizedStringResource { t("pa.field.inning") }
@@ -175,10 +156,6 @@ enum L10n {
         t("pa.saved \(batter) \(result)")
     }
 
-    static func plateAppearanceSummary(_ inning: Int, _ result: String, _ rbi: Int) -> LocalizedStringResource {
-        t("pa.summary \(inning) \(result) \(rbi)")
-    }
-
     // Pitching input
     static var pitchingInputTitle: LocalizedStringResource { t("pitching.input.title") }
     static var pitcherNameLabel: LocalizedStringResource { t("pitching.field.pitcherName") }
@@ -189,18 +166,10 @@ enum L10n {
     static var strikeoutsLabel: LocalizedStringResource { t("pitching.field.strikeouts") }
     static var homeRunsAllowedLabel: LocalizedStringResource { t("pitching.field.homeRunsAllowed") }
     static var pitchingInningsLabel: LocalizedStringResource { t("pitching.field.innings") }
-    static var addOneThirdInningButton: LocalizedStringResource { t("pitching.button.addOneThird") }
-    static var resetOneInningButton: LocalizedStringResource { t("pitching.button.resetOneInning") }
-
-    static func pitchingInputSummary(_ innings: String, _ runs: Int, _ earnedRuns: Int) -> LocalizedStringResource {
-        t("pitching.input.summary \(innings) \(runs) \(earnedRuns)")
-    }
-    static func outsLabel(_ outs: Int) -> LocalizedStringResource { t("pitching.outsLabel \(outs)") }
 
     // Stats
     static var statsTitle: LocalizedStringResource { t("stats.title") }
     static var statsPeriodAll: LocalizedStringResource { t("stats.period.all") }
-    static var statsPeriodMonthPlaceholder: LocalizedStringResource { t("stats.period.monthPlaceholder") }
     static var statsEmptyTitle: LocalizedStringResource { t("stats.empty.title") }
     static var statsEmptyMessage: LocalizedStringResource { t("stats.empty.message") }
     static var statsEmptyCta: LocalizedStringResource { t("stats.empty.cta") }
@@ -236,7 +205,6 @@ enum L10n {
     static var lightThemeLabel: LocalizedStringResource { t("settings.themeLight") }
     static var darkThemeLabel: LocalizedStringResource { t("settings.themeDark") }
 
-    static var editButton: LocalizedStringResource { t("common.edit") }
     static var editPlateAppearanceTitle: LocalizedStringResource { t("plateAppearance.editTitle") }
     static var editPitchingTitle: LocalizedStringResource { t("pitching.editTitle") }
     static var recordNotFound: LocalizedStringResource { t("record.notFound") }
@@ -267,13 +235,6 @@ enum L10n {
     static var unknownMyTeamLabel: LocalizedStringResource { t("myTeam.unknown") }
     static var defaultPlayerName: LocalizedStringResource { t("common.defaultPlayerName") }
 
-    static func incrementAccessibilityLabel(_ label: String) -> LocalizedStringResource {
-        t("a11y.increment \(label)")
-    }
-    static func decrementAccessibilityLabel(_ label: String) -> LocalizedStringResource {
-        t("a11y.decrement \(label)")
-    }
-
     static var cancelButton: LocalizedStringResource { t("common.cancel") }
     static var addButton: LocalizedStringResource { t("common.add") }
     static var doneButton: LocalizedStringResource { t("common.done") }
@@ -295,6 +256,29 @@ enum L10n {
     static var statsWhipLabel: LocalizedStringResource { t("stats.metric.whip") }
     static var statsAppearancesLabel: LocalizedStringResource { t("stats.metric.appearances") }
     static var statsPeriodSectionLabel: LocalizedStringResource { t("stats.periodSection") }
+
+    // Scores
+    static func batterLine(hits: Int, atBats: Int, rbi: Int) -> LocalizedStringResource {
+        rbi > 0
+            ? t("game.detail.batterLineRbi \(hits) \(atBats) \(rbi)")
+            : t("game.detail.batterLine \(hits) \(atBats)")
+    }
+    static func pitcherLine(hits: Int, runs: Int, earnedRuns: Int, walks: Int, strikeouts: Int) -> LocalizedStringResource {
+        t("game.detail.pitcherLine \(hits) \(runs) \(earnedRuns) \(walks) \(strikeouts)")
+    }
+    static func inningsPitched(_ innings: String) -> LocalizedStringResource {
+        t("game.detail.inningsPitched \(innings)")
+    }
+    static var gameActionsLabel: LocalizedStringResource { t("game.detail.actions") }
+    static var gameResultShortWin: LocalizedStringResource { t("game.result.short.win") }
+    static var gameResultShortDraw: LocalizedStringResource { t("game.result.short.draw") }
+    static var gameResultShortLoss: LocalizedStringResource { t("game.result.short.loss") }
+    static var gameResultShortInProgress: LocalizedStringResource { t("game.result.short.inProgress") }
+    static var statsRbiLabel: LocalizedStringResource { t("stats.metric.rbi") }
+    static var statsInningsLabel: LocalizedStringResource { t("stats.metric.innings") }
+    static var statsFilterLabel: LocalizedStringResource { t("stats.filter") }
+    static var statsCategoryLabel: LocalizedStringResource { t("stats.category") }
+    static var extraOutsLabel: LocalizedStringResource { t("pitching.field.extraOuts") }
 
     static func inningsShort(_ innings: Int) -> LocalizedStringResource { t("innings.short \(innings)") }
 
@@ -338,14 +322,35 @@ extension PlateAppearanceResultDetail {
         case .e: t("result.detail.e")
         }
     }
+
+    /// 英語はスコアブックの略号、日本語は名称そのもの。
+    var shortLabel: LocalizedStringResource {
+        switch self {
+        case .single: t("result.short.single")
+        case .double: t("result.short.double")
+        case .triple: t("result.short.triple")
+        case .hr: t("result.short.hr")
+        case .k: t("result.short.k")
+        case .ground: t("result.short.ground")
+        case .fly: t("result.short.fly")
+        case .line: t("result.short.line")
+        case .dp: t("result.short.dp")
+        case .sacBunt: t("result.short.sacBunt")
+        case .sacFly: t("result.short.sacFly")
+        case .other: t("result.short.other")
+        case .bb: t("result.short.bb")
+        case .hbp: t("result.short.hbp")
+        case .e: t("result.short.e")
+        }
+    }
 }
 
 extension Date {
-    /// 移行元の DateFormat('yyyy/MM/dd') に対応。
-    var slashDateLabel: String {
-        let calendar = Calendar.current
-        let c = calendar.dateComponents([.year, .month, .day], from: self)
-        return String(format: "%04d/%02d/%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    /// 一覧に出す短い日付。今年以外は取り違えるので年を付ける。
+    func gameDayLabel(locale: Locale, now: Date = Date()) -> String {
+        let isThisYear = Calendar.current.isDate(self, equalTo: now, toGranularity: .year)
+        let format = Date.FormatStyle(locale: locale).month(.abbreviated).day()
+        return formatted(isThisYear ? format : format.year())
     }
 
     var dateKey: Date {

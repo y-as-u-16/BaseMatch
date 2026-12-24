@@ -65,7 +65,7 @@ final class SettingsAppearanceTests: XCTestCase {
 
         // ホームのタブと見出しが英語になっている。
         XCTAssertTrue(
-            app.staticTexts["Record your games"].waitForExistence(timeout: 10),
+            app.staticTexts["Recent Games"].waitForExistence(timeout: 10),
             "ホーム画面が英語になっていない"
         )
 

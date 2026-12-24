@@ -3,16 +3,10 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.colorScheme) private var systemColorScheme
 
     @State private var store: AppStore?
     @State private var settings = AppSettings()
     @State private var isInitialized = false
-
-    /// テーマ選択を反映した実効値。配色はこちらを基準に決める。
-    private var effectiveColorScheme: ColorScheme {
-        settings.theme.colorScheme ?? systemColorScheme
-    }
 
     var body: some View {
         ZStack {
@@ -28,7 +22,6 @@ struct RootView: View {
         .environment(settings)
         .environment(\.locale, settings.language.locale ?? .autoupdatingCurrent)
         .preferredColorScheme(settings.theme.colorScheme)
-        .provideAppColors(effectiveColorScheme)
         .task {
             if store == nil {
                 if DemoDataSeeder.isRequested {
@@ -38,31 +31,35 @@ struct RootView: View {
                 store.load()
                 self.store = store
             }
-            // 移行元と同じくスプラッシュを 1.5 秒見せる。
-            try? await Task.sleep(for: .milliseconds(1500))
+            // アプリ名を読める長さだけ見せる。
+            try? await Task.sleep(for: .milliseconds(1000))
             withAnimation(.smooth(duration: 0.45)) { isInitialized = true }
         }
     }
 }
 
 struct SplashView: View {
-    @Environment(\.appColors) private var colors
-
-    @State private var isVisible = false
+    @State private var isNameVisible = false
 
     var body: some View {
+        // 起動画面（Config/Info.plist）と同じ色・同じ位置にマークを置き、切り替わりを見せない。
         ZStack {
-            colors.primaryFill
-                .ignoresSafeArea()
+            Color(.splashBackground)
 
-            Image("SplashLogo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 200, height: 200)
-                .opacity(isVisible ? 1 : 0)
+            Image(.splashMark)
+                .accessibilityHidden(true)
+                .overlay(alignment: .bottom) {
+                    Text(L10n.appTitle)
+                        .font(.system(size: 40, weight: .heavy).width(.condensed))
+                        .foregroundStyle(.white)
+                        .fixedSize()
+                        .offset(y: 72)
+                        .opacity(isNameVisible ? 1 : 0)
+                }
         }
+        .ignoresSafeArea()
         .onAppear {
-            withAnimation(.smooth(duration: 0.6)) { isVisible = true }
+            withAnimation(.smooth(duration: 0.4)) { isNameVisible = true }
         }
     }
 }
@@ -72,7 +69,6 @@ enum AppTab: Hashable {
 }
 
 struct MainTabView: View {
-    @Environment(\.appColors) private var colors
     @State private var selection: AppTab = .home
 
     var body: some View {
@@ -87,26 +83,26 @@ struct MainTabView: View {
     private var tabs: some View {
         if #available(iOS 18, *) {
             TabView(selection: $selection) {
-                Tab(String(localized: L10n.navHome), systemImage: "house", value: AppTab.home) {
-                    HomeView(selection: $selection)
+                Tab(String(localized: L10n.navHome), systemImage: "house.fill", value: AppTab.home) {
+                    HomeView()
                 }
-                Tab(String(localized: L10n.navRecord), systemImage: "baseball", value: AppTab.record) {
+                Tab(String(localized: L10n.navRecord), systemImage: "calendar", value: AppTab.record) {
                     GamesView()
                 }
-                Tab(String(localized: L10n.navStats), systemImage: "chart.bar", value: AppTab.stats) {
+                Tab(String(localized: L10n.navStats), systemImage: "chart.bar.fill", value: AppTab.stats) {
                     StatsView(selection: $selection)
                 }
             }
         } else {
             TabView(selection: $selection) {
-                HomeView(selection: $selection)
-                    .tabItem { Label(L10n.navHome, systemImage: "house") }
+                HomeView()
+                    .tabItem { Label(L10n.navHome, systemImage: "house.fill") }
                     .tag(AppTab.home)
                 GamesView()
-                    .tabItem { Label(L10n.navRecord, systemImage: "baseball") }
+                    .tabItem { Label(L10n.navRecord, systemImage: "calendar") }
                     .tag(AppTab.record)
                 StatsView(selection: $selection)
-                    .tabItem { Label(L10n.navStats, systemImage: "chart.bar") }
+                    .tabItem { Label(L10n.navStats, systemImage: "chart.bar.fill") }
                     .tag(AppTab.stats)
             }
         }

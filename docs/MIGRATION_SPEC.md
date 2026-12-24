@@ -159,7 +159,7 @@ hitsAllowed / walks / strikeouts / homeRunsAllowed（すべて 0 以上）/ crea
 
 ## 画面構成
 
-スプラッシュ（1.5秒 / フェードイン / 背景 #1B4332 / SplashLogo 200pt）
+スプラッシュ（約1秒 / 背景 #057538 / 起動画面と同じ位置に白いマーク、アプリ名はフェードイン）
 → 3タブ:
 1. **ホーム**（`house`）
 2. **記録**（`baseball`）

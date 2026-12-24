@@ -70,6 +70,11 @@ final class AppStore {
         myTeamById[game.myTeamId]?.name ?? String(localized: L10n.unknownMyTeamLabel)
     }
 
+    /// 一覧の行に添える自チーム名。1チームだけなら分かりきっているため nil。
+    func rowTeamName(for game: Game) -> String? {
+        myTeams.count > 1 ? teamName(for: game) : nil
+    }
+
     func load() {
         perform {
             try fetchAll()
