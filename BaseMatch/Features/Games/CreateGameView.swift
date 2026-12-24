@@ -68,10 +68,13 @@ struct CreateGameView: View {
             : (Self.baseInningsOptions + [selectedInnings]).sorted()
     }
 
-    private var dateRange: ClosedRange<Date> {
-        let calendar = Calendar.current
-        let lower = calendar.date(from: DateComponents(year: 2000, month: 1, day: 1)) ?? Date()
-        let upper = calendar.date(byAdding: .day, value: 365, to: Date().dateKey) ?? Date()
+    static func selectableDates(
+        now: Date = Date(), calendar: Calendar = .current
+    ) -> ClosedRange<Date> {
+        // 和暦では year: 2000 が令和2000年になり、下限が上限を超えて落ちる。
+        let lower = Calendar(identifier: .gregorian)
+            .date(from: DateComponents(year: 2000, month: 1, day: 1)) ?? now
+        let upper = calendar.date(byAdding: .day, value: 365, to: calendar.startOfDay(for: now)) ?? now
         return lower...upper
     }
 
@@ -133,7 +136,7 @@ struct CreateGameView: View {
             DatePicker(
                 L10n.gameDateLabel,
                 selection: $selectedDate,
-                in: dateRange,
+                in: Self.selectableDates(),
                 displayedComponents: .date
             )
             .datePickerStyle(.compact)

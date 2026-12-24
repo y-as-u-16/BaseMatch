@@ -176,3 +176,19 @@ struct PitcherLineLabelTests {
         #expect(String(localized: label) == expected)
     }
 }
+
+@Suite("試合日に選べる範囲")
+@MainActor
+struct SelectableDatesTests {
+    @Test("端末の暦によらず西暦2000年から選べる", arguments: [Calendar.Identifier.gregorian, .japanese, .buddhist])
+    func startsIn2000(identifier: Calendar.Identifier) throws {
+        let gregorian = Calendar(identifier: .gregorian)
+        let now = try #require(gregorian.date(from: DateComponents(year: 2026, month: 12, day: 24)))
+
+        let range = CreateGameView.selectableDates(now: now, calendar: Calendar(identifier: identifier))
+
+        #expect(gregorian.dateComponents([.year, .month, .day], from: range.lowerBound)
+            == DateComponents(year: 2000, month: 1, day: 1))
+        #expect(range.contains(now))
+    }
+}
