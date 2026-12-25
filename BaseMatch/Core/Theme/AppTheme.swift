@@ -66,7 +66,10 @@ extension View {
     @ViewBuilder
     func primaryActionStyle() -> some View {
         if #available(iOS 26, *) {
-            buttonStyle(.glassProminent)
+            // `.accentColor` だと下のツールバーで標準の青になるため、アセットの色を直接指す。
+            buttonStyle(.glassProminent).tint(Color(.accent))
+                // ツールバーの外では文字が白のままで、ダークの明るい緑に埋もれる。
+                .foregroundStyle(Color(.systemBackground))
         } else {
             buttonStyle(.borderedProminent).tint(.accentBehindWhiteText)
         }
