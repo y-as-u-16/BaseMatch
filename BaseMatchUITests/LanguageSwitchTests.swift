@@ -12,12 +12,12 @@ final class LanguageSwitchTests: XCTestCase {
     private let japaneseDemoNames = [
         "イーストサイド", "グリーンズ", "ブルーシャークス", "レッドウィングス", "ゴールデンベアーズ",
         "シルバーホークス", "総合運動公園", "河川敷グラウンド", "市民球場", "東部球場",
-        "田中", "佐藤", "鈴木", "高橋", "山本", "中村",
+        "田中", "佐藤", "鈴木", "高橋", "伊藤", "山本", "小林", "中村", "加藤",
     ]
     private let englishDemoNames = [
         "East Side", "Greens", "Blue Sharks", "Red Wings", "Golden Bears", "Silver Hawks",
         "Riverside Park", "Northgate Field", "City Stadium", "East Park",
-        "Miller", "Carter", "Brooks", "Hayes", "Reed", "Palmer",
+        "Miller", "Carter", "Brooks", "Hayes", "Foster", "Reed", "Turner", "Palmer", "Bennett",
     ]
 
     override func setUpWithError() throws {
