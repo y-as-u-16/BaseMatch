@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppStore.self) private var store
     @Environment(AppSettings.self) private var settings
+    @Environment(AdsGate.self) private var adsGate
     @Environment(\.dismiss) private var dismiss
 
     @State private var isCreateTeamPresented = false
@@ -11,6 +12,8 @@ struct SettingsView: View {
     @State private var teamToRename: MyTeam?
     @State private var teamToDelete: MyTeam?
     @State private var playerToRename: Player?
+    @State private var hasAdPrivacyError = false
+    @State private var bannerAd = BannerAdLoader()
 
     private var canDeleteMyTeam: Bool {
         store.myTeams.count > 1
@@ -130,14 +133,26 @@ struct SettingsView: View {
                     }
                 }
 
+                if adsGate.showsPrivacyOptions {
+                    Button(action: showAdPrivacyOptions) {
+                        Label(L10n.settingsAdPrivacy, systemImage: "megaphone")
+                            .foregroundStyle(.primary)
+                    }
+                    .accessibilityIdentifier("adPrivacyOptions")
+                }
+
                 LabeledContent {
                     Text(Self.appVersion)
                 } label: {
                     Text(L10n.settingsVersion)
                 }
             }
+
+            BannerAdSection(loader: bannerAd)
         }
         .listStyle(.insetGrouped)
+        .loadsBannerAd(bannerAd)
+        .alert(L10n.settingsAdPrivacyError, isPresented: $hasAdPrivacyError) {}
         // LocalizedStringResource のまま渡すと、表示中に言語を変えても見出しだけ更新されない。
         .navigationTitle(String(localized: L10n.settingsTitle))
         .navigationBarTitleDisplayMode(.large)
@@ -201,6 +216,16 @@ struct SettingsView: View {
             Button(L10n.cancelButton, role: .cancel) { playerToDelete = nil }
         } message: {
             Text(L10n.deletePlayerMessage)
+        }
+    }
+
+    private func showAdPrivacyOptions() {
+        Task {
+            do {
+                try await adsGate.presentPrivacyOptions()
+            } catch {
+                hasAdPrivacyError = true
+            }
         }
     }
 

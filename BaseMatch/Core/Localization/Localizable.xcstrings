@@ -1127,6 +1127,18 @@
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "プライバシーポリシー" } }
       }
     },
+    "settings.adPrivacy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ad Privacy Settings" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "広告のプライバシー設定" } }
+      }
+    },
+    "settings.adPrivacyError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Couldn't open ad privacy settings. Please try again." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "広告のプライバシー設定を開けませんでした。もう一度お試しください。" } }
+      }
+    },
     "settings.tooltipOpen" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Open settings" } },

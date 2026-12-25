@@ -246,6 +246,8 @@ enum L10n {
     static var settingsTooltipOpen: LocalizedStringResource { t("settings.tooltipOpen") }
     static var settingsAboutSection: LocalizedStringResource { t("settings.aboutSection") }
     static var settingsPrivacyPolicy: LocalizedStringResource { t("settings.privacyPolicy") }
+    static var settingsAdPrivacy: LocalizedStringResource { t("settings.adPrivacy") }
+    static var settingsAdPrivacyError: LocalizedStringResource { t("settings.adPrivacyError") }
     static var settingsVersion: LocalizedStringResource { t("settings.version") }
 
     // Stats mini metric labels

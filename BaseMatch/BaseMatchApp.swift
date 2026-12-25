@@ -4,6 +4,14 @@ import SwiftUI
 @main
 struct BaseMatchApp: App {
     private let container: ModelContainer
+    @State private var adsGate = AdsGate(
+        unitID: AdsConfiguration.bannerUnitID(
+            infoValue: Bundle.main.object(forInfoDictionaryKey: AdsConfiguration.bannerUnitIDKey),
+            arguments: CommandLine.arguments,
+            isRunningTests: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        ),
+        client: .live
+    )
 
     init() {
         do {
@@ -19,6 +27,7 @@ struct BaseMatchApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .environment(adsGate)
         }
         .modelContainer(container)
     }
