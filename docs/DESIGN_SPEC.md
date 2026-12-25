@@ -66,7 +66,7 @@
 | `PlayerNameRow` | 選手名の入力と名簿からの選択 |
 | `EmptyStateView` | 空の状態（`ContentUnavailableView`） |
 | `AddGameButton` | 右上の「＋」 |
-| `.primaryActionStyle()` | その画面でいちばん押してほしいボタン。1画面に1つ |
+| `.primaryActionStyle()` | その画面でいちばん押してほしいボタン。1画面に1つ。iOS 26 では `Color(.accent)` で塗り（`.accentColor` は下のツールバーで青になる）、文字は `systemBackground`（ライトは白、ダークは黒） |
 
 ---
 
