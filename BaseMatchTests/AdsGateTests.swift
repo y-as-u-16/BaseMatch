@@ -232,6 +232,65 @@ struct AdsGateTests {
         #expect(required.showsPrivacyOptions)
     }
 
+    @Test("同意の状態が分かったら、途中でやめても設定の項目は出す")
+    func showsPrivacyOptionsEvenWhenInterrupted() async {
+        recorder.requiresPrivacyOptions = true
+        let gate = makeGate()
+        await gate.prepare(canInterrupt: { false })
+
+        #expect(gate.showsPrivacyOptions)
+        #expect(gate.bannerUnitID == nil)
+    }
+
+    @Test("試合が無く準備が始まらない人でも、設定を開いたら何も聞かずに項目を出す")
+    func refreshesPrivacyOptionsWithoutAsking() async {
+        recorder.requiresPrivacyOptions = true
+        let gate = makeGate()
+        await gate.refreshPrivacyOptions()
+
+        #expect(gate.showsPrivacyOptions)
+        #expect(recorder.calls == ["update"])
+        #expect(gate.bannerUnitID == nil)
+    }
+
+    @Test("圏外でも、前回の状態から設定の項目を出す")
+    func refreshesPrivacyOptionsWhenOffline() async {
+        recorder.requiresPrivacyOptions = true
+        recorder.consentError = Offline()
+        let gate = makeGate()
+        await gate.refreshPrivacyOptions()
+
+        #expect(gate.showsPrivacyOptions)
+    }
+
+    @Test("広告を出さない設定か、準備が済んでいるなら、設定を開いても確かめ直さない")
+    func skipsNeedlessRefresh() async {
+        await makeGate(unitID: nil).refreshPrivacyOptions()
+        #expect(recorder.calls.isEmpty)
+
+        let gate = makeGate()
+        await gate.prepare(canInterrupt: { true })
+        await gate.refreshPrivacyOptions()
+        #expect(recorder.calls.filter { $0 == "update" }.count == 1)
+    }
+
+    @Test("最初の試合の前に設定で同意しても、追跡は聞かず広告も始めず、ホームに戻るまで待つ")
+    func waitsForHomeEvenWhenConsentedInSettings() async throws {
+        recorder.requiresPrivacyOptions = true
+        let gate = makeGate()
+        await gate.refreshPrivacyOptions()
+        try await gate.presentPrivacyOptions()
+
+        #expect(recorder.calls == ["update"])
+        #expect(gate.showsPrivacyOptions)
+        #expect(gate.bannerUnitID == nil)
+
+        recorder.needsConsentForm = false
+        await gate.prepare(canInterrupt: { true })
+        #expect(recorder.calls == ["update", "update", "tracking", "start"])
+        #expect(gate.bannerUnitID == "unit")
+    }
+
     @Test("設定で同意を取り消したら広告を止め、同意し直しても開始は一度だけ")
     func followsConsentChanges() async throws {
         let gate = makeGate()

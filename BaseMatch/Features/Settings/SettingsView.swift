@@ -152,6 +152,7 @@ struct SettingsView: View {
         }
         .listStyle(.insetGrouped)
         .loadsBannerAd(bannerAd)
+        .task { await adsGate.refreshPrivacyOptions() }
         .alert(L10n.settingsAdPrivacyError, isPresented: $hasAdPrivacyError) {}
         // LocalizedStringResource のまま渡すと、表示中に言語を変えても見出しだけ更新されない。
         .navigationTitle(String(localized: L10n.settingsTitle))

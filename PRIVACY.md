@@ -28,7 +28,7 @@ BaseMatch（草野球マッチ）（以下「本アプリ」）は、利用者�
 ### 広告について
 
 本アプリは、Google LLC の「Google Mobile Ads SDK」と、同意を確認するための「User Messaging Platform SDK」を使用しています。
-最初の試合を記録するまで、広告は表示されず、これらによる確認も行いません。
+最初の試合を記録するまで、広告は表示されず、同意やトラッキングの確認画面も自動では表示されません。ただし、本アプリの「設定」を開いたときは、同意の確認が必要な地域かどうかを調べるため、Google と通信します。
 
 **Google が収集することがある情報**
 
@@ -117,7 +117,7 @@ The App also never asks for access to your location (such as GPS), camera, micro
 ### Advertising
 
 The App uses the Google Mobile Ads SDK and, to ask for consent, the User Messaging Platform SDK, both provided by Google LLC.
-Until you record your first game, no ads are shown and these SDKs do not ask you anything.
+Until you record your first game, no ads are shown and you are not automatically asked for consent or tracking permission. However, when you open Settings in the App, it contacts Google to check whether you are in a region that requires consent.
 
 **Information Google may collect**
 

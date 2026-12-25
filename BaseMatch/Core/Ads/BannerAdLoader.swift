@@ -11,6 +11,7 @@ final class BannerAdLoader: NSObject {
 
     @ObservationIgnored private let maxHeight: CGFloat
     @ObservationIgnored private let reservesSpace: Bool
+    @ObservationIgnored private let request: @MainActor (BannerView) -> Void
     @ObservationIgnored private var source: Source?
     private static let logger = Logger(subsystem: "com.basematch.app", category: "Ads")
 
@@ -20,9 +21,15 @@ final class BannerAdLoader: NSObject {
     }
 
     /// - Parameter reservesSpace: 届いたときに下の行が動くと押し間違える画面では、最初から場所を空けておく。
-    init(maxHeight: CGFloat = 100, reservesSpace: Bool = false) {
+    /// - Parameter request: テストで通信させないための差し替え口。
+    init(
+        maxHeight: CGFloat = 100,
+        reservesSpace: Bool = false,
+        request: @escaping @MainActor (BannerView) -> Void = { $0.load(Request()) }
+    ) {
         self.maxHeight = maxHeight
         self.reservesSpace = reservesSpace
+        self.request = request
     }
 
     /// 0 のときは、区切りごと出さない。
@@ -55,7 +62,7 @@ final class BannerAdLoader: NSObject {
         banner.adUnitID = source.unitID
         banner.delegate = self
         self.banner = banner
-        banner.load(Request())
+        request(banner)
     }
 }
 
