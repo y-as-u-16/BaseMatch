@@ -94,7 +94,7 @@ platform :ios do
     upload_to_testflight(
       api_key: api_key,
       app_identifier: APP_IDENTIFIER,
-      # 暗号化に関する輸出コンプライアンス。外部通信をしないアプリなので false。
+      # 暗号化に関する輸出コンプライアンス。通信は広告の HTTPS だけで、申告が免除されるため false。
       uses_non_exempt_encryption: false,
       # 処理完了を待つと macOS ランナーの課金が伸びる。
       # 失敗した場合は App Store Connect からメールで通知される。

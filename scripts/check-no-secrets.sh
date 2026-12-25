@@ -49,6 +49,20 @@ if [ -n "$author_hits" ]; then
   echo "$author_hits"
 fi
 
+# コミットしてよい AdMob ID は Google のテスト用だけ。
+# 本番 ID が漏れると他人に不正な表示やタップを流され、こちらのアカウントが停止される。
+admob_hits=$(
+  git grep -noE 'pub-[0-9]{10,}' -- . | grep -v ':pub-3940256099942544$' || true
+)
+if [ -n "$admob_hits" ]; then
+  fail "本番の AdMob ID らしき文字列が含まれています。Config/Release.xcconfig（コミットしない）に書いてください。"
+  echo "$admob_hits" | cut -d: -f1,2
+fi
+
+if git ls-files --error-unmatch Config/Release.xcconfig >/dev/null 2>&1; then
+  fail "Config/Release.xcconfig は本番 ID が入るため追跡しません。git rm --cached Config/Release.xcconfig で外してください。"
+fi
+
 if [ "$status" -eq 0 ]; then
   echo "機密情報の混入は見つかりませんでした。"
 fi

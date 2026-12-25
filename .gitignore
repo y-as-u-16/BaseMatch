@@ -22,3 +22,6 @@ fastlane/metadata/review_information/
 # fastlane をローカルで動かすときの設定。Team ID を入れるため公開しない。
 .env
 fastlane/.env
+
+# 本番の AdMob ID を入れるビルド設定。公開リポジトリに載せない。
+Config/Release.xcconfig

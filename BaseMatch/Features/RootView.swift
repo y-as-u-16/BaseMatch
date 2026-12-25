@@ -84,7 +84,7 @@ struct MainTabView: View {
         if #available(iOS 18, *) {
             TabView(selection: $selection) {
                 Tab(String(localized: L10n.navHome), systemImage: "house.fill", value: AppTab.home) {
-                    HomeView()
+                    HomeView(selection: $selection)
                 }
                 Tab(String(localized: L10n.navRecord), systemImage: "calendar", value: AppTab.record) {
                     GamesView()
@@ -95,7 +95,7 @@ struct MainTabView: View {
             }
         } else {
             TabView(selection: $selection) {
-                HomeView()
+                HomeView(selection: $selection)
                     .tabItem { Label(L10n.navHome, systemImage: "house.fill") }
                     .tag(AppTab.home)
                 GamesView()

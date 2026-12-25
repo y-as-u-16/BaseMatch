@@ -20,8 +20,11 @@ From your records, BaseMatch computes:
 
 Stats are grouped by player, so you can manage your whole team. Filter by all-time or by month.
 
-■ No account, fully offline
-No sign-up required. All data stays on your device and is never sent anywhere. Works perfectly at fields with no signal.
+■ No account, no signal needed
+No sign-up required. Your game and player records stay on your device and are never sent anywhere. Recording works perfectly at fields with no signal.
+
+■ Free to use
+Every feature is free. Ads appear on screens such as Home and Stats, but never while you are entering a game or a plate appearance.
 
 ■ Built for
 • Team scorekeepers

@@ -2,9 +2,13 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(AppStore.self) private var store
+    @Environment(AdsGate.self) private var adsGate
+    @Environment(\.scenePhase) private var scenePhase
 
+    @Binding var selection: AppTab
     @State private var path = NavigationPath()
     @State private var isSettingsPresented = false
+    @State private var bannerAd = BannerAdLoader()
 
     private static let recentGameCount = 4
 
@@ -39,6 +43,31 @@ struct HomeView: View {
             }
         }
         .opensCreatedGame(in: $path)
+        .task(id: adsTrigger) { await prepareAds() }
+    }
+
+    /// 入力画面や設定を重ねていない、ホームの一覧そのものを見ているとき。
+    private var isAtHome: Bool {
+        selection == .home && path.isEmpty && !isSettingsPresented
+    }
+
+    private var adsTrigger: AdsPreparationTrigger {
+        AdsPreparationTrigger(
+            isActive: scenePhase == .active,
+            hasRecordedGame: !store.games.isEmpty,
+            isAtHome: isAtHome
+        )
+    }
+
+    private func prepareAds() async {
+        guard adsTrigger.isReady else { return }
+        if adsGate.mayPrompt {
+            // 起動画面や、前の画面が閉じるアニメーションに確認を重ねない。
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+        }
+        // 確認の画面が出ると scenePhase が変わって task は取り消されるため、最後まで走る別の Task に渡す。
+        Task { await adsGate.prepare(canInterrupt: { isAtHome }) }
     }
 
     @ToolbarContentBuilder
@@ -118,8 +147,11 @@ struct HomeView: View {
                     Text(L10n.recentGamesTitle)
                 }
             }
+
+            BannerAdSection(loader: bannerAd)
         }
         .listSectionSpacing(Spacing.sm)
+        .loadsBannerAd(bannerAd)
     }
 }
 

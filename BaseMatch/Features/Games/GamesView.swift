@@ -7,6 +7,8 @@ struct GamesView: View {
     @State private var path = NavigationPath()
     @State private var selectedDate = Date().dateKey
     @State private var gameToDelete: Game?
+    /// 下に試合の行が続くので、試合が見えなくならない高さに抑え、届いても行が動かないようにする。
+    @State private var bannerAd = BannerAdLoader(maxHeight: 50, reservesSpace: true)
 
     private var resultsByDate: [Date: [GameRecordResult]] {
         Dictionary(grouping: store.games.sorted { $0.createdAt < $1.createdAt }, by: \.date.dateKey)
@@ -30,6 +32,8 @@ struct GamesView: View {
                         ))
                 }
 
+                BannerAdSection(loader: bannerAd)
+
                 Section {
                     if selectedGames.isEmpty {
                         Text(L10n.noGamesOnSelectedDate)
@@ -42,6 +46,7 @@ struct GamesView: View {
                 }
             }
             .listSectionSpacing(Spacing.sm)
+            .loadsBannerAd(bannerAd)
             .navigationTitle(String(localized: L10n.recordTitle))
             .navigationDestination(for: GameRoute.self) { $0.destination() }
             .toolbar {

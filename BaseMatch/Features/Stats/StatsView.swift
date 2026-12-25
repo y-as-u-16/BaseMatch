@@ -7,6 +7,7 @@ struct StatsView: View {
     @State private var category: StatsCategory = .batting
     @State private var period: StatsPeriod = .all
     @State private var playerFilter: String?
+    @State private var bannerAd = BannerAdLoader()
 
     /// 記録に出てくる選手名。絞り込みの選択肢。
     private var recordedPlayerNames: [String] {
@@ -83,6 +84,7 @@ struct StatsView: View {
             }
         }
         .listSectionSpacing(Spacing.md)
+        .loadsBannerAd(bannerAd)
     }
 
     private func isIncluded(_ playerName: String) -> Bool {
@@ -110,6 +112,7 @@ struct StatsView: View {
                 (L10n.statsHomeRunsLabel, leaders.homeRuns),
                 (L10n.statsRbiLabel, leaders.rbi),
             ])
+            BannerAdSection(loader: bannerAd)
             StatsTableSection(
                 columns: [
                     .init(label: L10n.seasonAverageMetricLabel, width: 56),
@@ -139,6 +142,7 @@ struct StatsView: View {
                 (L10n.statsStrikeoutsLabel, leaders.strikeouts),
                 (L10n.statsInningsLabel, leaders.innings),
             ])
+            BannerAdSection(loader: bannerAd)
             StatsTableSection(
                 columns: [
                     .init(label: L10n.seasonEraMetricLabel, width: 54),

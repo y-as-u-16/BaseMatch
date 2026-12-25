@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		7CEB97B2304277D6005FA5E3 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 7CEB97B1304277D6005FA5E3 /* GoogleMobileAds */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		7CEB9711304277D6005FA5E3 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -27,6 +31,8 @@
 		7CEB9703304277D5005FA5E3 /* BaseMatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BaseMatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7CEB9710304277D6005FA5E3 /* BaseMatchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BaseMatchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7CEB971A304277D6005FA5E3 /* BaseMatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BaseMatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7CEB97A1304277D6005FA5E3 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		7CEB97A2304277D6005FA5E3 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -52,6 +58,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7CEB97B2304277D6005FA5E3 /* GoogleMobileAds in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -78,8 +85,18 @@
 				7CEB9705304277D5005FA5E3 /* BaseMatch */,
 				7CEB9713304277D6005FA5E3 /* BaseMatchTests */,
 				7CEB971D304277D6005FA5E3 /* BaseMatchUITests */,
+				7CEB97A0304277D6005FA5E3 /* Config */,
 				7CEB9704304277D5005FA5E3 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		7CEB97A0304277D6005FA5E3 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				7CEB97A1304277D6005FA5E3 /* Debug.xcconfig */,
+				7CEB97A2304277D6005FA5E3 /* Release.xcconfig */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 		7CEB9704304277D5005FA5E3 /* Products */ = {
@@ -112,6 +129,7 @@
 			);
 			name = BaseMatch;
 			packageProductDependencies = (
+				7CEB97B1304277D6005FA5E3 /* GoogleMobileAds */,
 			);
 			productName = BaseMatch;
 			productReference = 7CEB9703304277D5005FA5E3 /* BaseMatch.app */;
@@ -196,6 +214,9 @@
 			);
 			mainGroup = 7CEB96FA304277D5005FA5E3;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				7CEB97B0304277D6005FA5E3 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 7CEB9704304277D5005FA5E3 /* Products */;
 			projectDirPath = "";
@@ -388,6 +409,7 @@
 		};
 		7CEB9725304277D6005FA5E3 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7CEB97A1304277D6005FA5E3 /* Debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -413,7 +435,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
-				MARKETING_VERSION = 2.2.1;
+				MARKETING_VERSION = 2.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.basematch.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -431,6 +453,7 @@
 		};
 		7CEB9726304277D6005FA5E3 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7CEB97A2304277D6005FA5E3 /* Release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -456,7 +479,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
-				MARKETING_VERSION = 2.2.1;
+				MARKETING_VERSION = 2.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.basematch.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -481,7 +504,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 2.2.1;
+				MARKETING_VERSION = 2.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.basematch.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -505,7 +528,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 2.2.1;
+				MARKETING_VERSION = 2.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.basematch.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -528,7 +551,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 2.2.1;
+				MARKETING_VERSION = 2.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.basematch.app.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -551,7 +574,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 2.2.1;
+				MARKETING_VERSION = 2.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.basematch.app.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -606,6 +629,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7CEB97B0304277D6005FA5E3 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.13.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7CEB97B1304277D6005FA5E3 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7CEB97B0304277D6005FA5E3 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 7CEB96FB304277D5005FA5E3 /* Project object */;
 }

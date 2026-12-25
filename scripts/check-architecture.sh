@@ -37,6 +37,16 @@ for dir in BaseMatch/Features/*/; do
   done
 done
 
+# 広告 SDK を触る場所を1か所に絞り、出すかどうかの判断が画面に散らばらないようにする。
+ads_outside=$(
+  grep -rnE 'import (GoogleMobileAds|UserMessagingPlatform|AppTrackingTransparency)' BaseMatch 2>/dev/null \
+    | grep -v '^BaseMatch/Core/Ads/' || true
+)
+if [ -n "$ads_outside" ]; then
+  fail "広告 SDK を Core/Ads の外で使っています。"
+  echo "$ads_outside"
+fi
+
 if [ "$status" -eq 0 ]; then
   echo "依存方向に問題はありません。"
 fi
