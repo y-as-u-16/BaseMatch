@@ -1,4 +1,4 @@
-To keep BaseMatch free, banner ads now appear on the Home, Record, Stats, and Settings screens. They never appear while you are entering a game or a plate appearance.
+To keep BaseMatch free, banner ads now appear on the Home, Games, Stats, and Settings screens. They never appear while you are entering a game or a plate appearance.
 
 Our privacy policy has changed with this update. Google collects information such as device identifiers to show ads. Your game and player records are still stored only on your device and are never used for ads.
 

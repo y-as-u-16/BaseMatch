@@ -22,6 +22,9 @@ Secrets は `gh secret set <名前> -R y-as-u-16/BaseMatch` を実行し、聞�
 
 本番 ID がコミットに混ざっていないかは `scripts/check-no-secrets.sh`（Guards）が見る。
 
+AdMob は、App Store に登録したマーケティング URL のドメインで `app-ads.txt` を探す。
+そのため `fastlane/metadata/*/marketing_url.txt` に紹介サイトを入れてある。消すと広告の配信元を確認できなくなる。
+
 ## 広告を出すかどうか
 
 `Core/Ads/AdsConfiguration.swift` の1か所で決める。枠 ID が nil なら、確認も広告も余白も出ない。
