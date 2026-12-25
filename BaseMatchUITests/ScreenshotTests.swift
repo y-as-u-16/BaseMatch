@@ -27,6 +27,12 @@ final class ScreenshotTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         capture(named: "03-stats")
 
+        let pitching = app.segmentedControls.firstMatch.buttons.element(boundBy: 1)
+        pitching.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(pitching.isSelected, "投球成績に切り替わっていない")
+        capture(named: "05-stats-pitching")
+
         try capturePlateInput()
     }
 
