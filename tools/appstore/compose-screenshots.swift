@@ -1,154 +1,209 @@
 import AppKit
-import CoreGraphics
 import ImageIO
-import UniformTypeIdentifiers
-import Foundation
 
-// App Store 6.9インチ必須サイズ
-let W = 1320.0, H = 2868.0
+// App Store 6.9インチ必須サイズ。撮影する画面も同じ大きさ。
+let canvas = NSSize(width: 1320, height: 2868)
+let panelWidth = 1230.0
+let panelScale = panelWidth / canvas.width
+let panelRadius = 90.0
+
+/// 撮影した画面から切り出す範囲。上端からのピクセルで指定する。
+/// 時計・下のメニュー・途中で切れる行が入らない位置を選んでいる。画面のレイアウトを変えたら見直す。
+struct Crop {
+    let file: String
+    let top: Double
+    let bottom: Double
+
+    var height: Double { bottom - top }
+}
+
+struct Copy {
+    let title: String
+    let subtitle: String
+}
 
 struct Shot {
-    let file: String
-    let caption: String
-    let sub: String
+    let output: String
+    let ja: Copy
+    let en: Copy
+    /// 上から順に積む。後のものを前面に重ねる。
+    let crops: [Crop]
+    let top: NSColor
+    let bottom: NSColor
+    let text: NSColor
 }
 
-let args = CommandLine.arguments
-guard args.count >= 4 else {
-    print("usage: compose <srcDir> <outDir> <ja|en>")
-    exit(1)
+func rgb(_ hex: Int) -> NSColor {
+    NSColor(
+        srgbRed: Double(hex >> 16 & 0xFF) / 255,
+        green: Double(hex >> 8 & 0xFF) / 255,
+        blue: Double(hex & 0xFF) / 255,
+        alpha: 1
+    )
 }
-let srcDir = args[1], outDir = args[2], lang = args[3]
 
-let ja = [
-    Shot(file: "01-home", caption: "今季の成績が、ひと目で。", sub: "打率・防御率・勝敗をホームに集約"),
-    Shot(file: "02-record", caption: "試合はカレンダーで管理。", sub: "日付をタップして記録を呼び出す"),
-    Shot(file: "03-stats", caption: "打率も防御率も、自動で計算。", sub: "選手ごとの成績を自動集計"),
-    Shot(file: "04-plate-input", caption: "打席の記録は、ワンタップ。", sub: "結果を選ぶだけで登録完了"),
+/// iOS の systemGroupedBackground（ライト）。切り出した画面の余白とつなげる。
+let screenBackground = rgb(0xF2F2F7)
+
+// 一覧で隣り合っても見分けがつくよう、背景を1枚ずつ変える。1枚目はアプリのライトの AccentColor が起点。
+let shots = [
+    Shot(
+        output: "01-stats",
+        ja: Copy(title: "打率も防御率も\n自動で計算", subtitle: "選手ごとの成績をまとめて集計"),
+        en: Copy(title: "AVG and ERA,\ncalculated", subtitle: "Every player's stats, totaled for you"),
+        crops: [
+            Crop(file: "03-stats", top: 480, bottom: 2026),
+            Crop(file: "05-stats-pitching", top: 480, bottom: 1145),
+        ],
+        top: rgb(0x057538), bottom: rgb(0x02381B), text: .white
+    ),
+    Shot(
+        output: "02-plate-input",
+        ja: Copy(title: "打席は結果を\n選ぶだけ", subtitle: "単打も三振も、ボタンで記録"),
+        en: Copy(title: "Just tap\nthe result", subtitle: "Singles, strikeouts, and more"),
+        crops: [Crop(file: "04-plate-input", top: 150, bottom: 2200)],
+        top: rgb(0xFFF6DC), bottom: rgb(0xF6DE9C), text: rgb(0x02381B)
+    ),
+    Shot(
+        output: "03-home",
+        ja: Copy(title: "試合のスコアも\n残せる", subtitle: "イニングごとの得点と勝敗を記録"),
+        en: Copy(title: "Save every\ngame score", subtitle: "Runs by inning, wins, and losses"),
+        crops: [Crop(file: "01-home", top: 150, bottom: 2485)],
+        top: rgb(0x0E2A1C), bottom: rgb(0x06140D), text: .white
+    ),
+    Shot(
+        output: "04-calendar",
+        ja: Copy(title: "いつの試合も\nすぐ見つかる", subtitle: "カレンダーの日付を選ぶだけ"),
+        en: Copy(title: "Find any game\nby date", subtitle: "Just pick a day on the calendar"),
+        crops: [Crop(file: "02-record", top: 150, bottom: 2440)],
+        top: rgb(0xC4622D), bottom: rgb(0x8E3F17), text: .white
+    ),
 ]
-let en = [
-    Shot(file: "01-home", caption: "Your season at a glance", sub: "AVG, ERA, and record on one screen"),
-    Shot(file: "02-record", caption: "Games on a calendar", sub: "Tap any date to pull up a game"),
-    Shot(file: "03-stats", caption: "AVG and ERA, calculated", sub: "Per-player stats, totaled for you"),
-    Shot(file: "04-plate-input", caption: "Log at-bats in one tap", sub: "Pick the result and you're done"),
-]
-let shots = lang == "ja" ? ja : en
 
-// 掲載画像とアプリの色味をそろえるため、ライトの AccentColor（#057538）を起点にする。
-let top = NSColor(srgbRed: 0.020, green: 0.459, blue: 0.220, alpha: 1)
-let bottom = NSColor(srgbRed: 0.008, green: 0.220, blue: 0.106, alpha: 1)
+enum ComposeError: Error, CustomStringConvertible {
+    case usage
+    case unreadable(String)
+    case unexpectedSize(String)
+    case textTooWide(String)
+    case renderFailed(String)
 
-for shot in shots {
-    let srcPath = "\(srcDir)/\(shot.file).png"
-    guard let src = NSImage(contentsOfFile: srcPath) else {
-        print("skip: \(srcPath)"); continue
+    var description: String {
+        switch self {
+        case .usage: "usage: compose-screenshots <srcDir> <outDir> <ja|en>"
+        case let .unreadable(path): "画像を読めない: \(path)"
+        case let .unexpectedSize(path): "1320×2868 の画面ではない: \(path)"
+        case let .textTooWide(text): "文字が画像の幅に収まらない: \(text)"
+        case let .renderFailed(path): "書き出せない: \(path)"
+        }
     }
+}
 
-    guard let rep = NSBitmapImageRep(
-        bitmapDataPlanes: nil, pixelsWide: Int(W), pixelsHigh: Int(H),
-        // 描画用。alpha 付きでないと NSGraphicsContext が作れないため、
-        // 不透明化は書き出し直前に行う。
-        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-    ) else { exit(1) }
-    rep.size = NSSize(width: W, height: H)
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    guard let ctx = NSGraphicsContext.current?.cgContext else { exit(1) }
+func loadScreen(_ path: String) throws -> CGImage {
+    guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+    else { throw ComposeError.unreadable(path) }
+    guard image.width == Int(canvas.width), image.height == Int(canvas.height) else {
+        throw ComposeError.unexpectedSize(path)
+    }
+    return image
+}
 
-    // 背景グラデーション
-    NSGradient(starting: top, ending: bottom)?
-        .draw(in: NSRect(x: 0, y: 0, width: W, height: H), angle: -90)
-
-    // キャプション
-    let para = NSMutableParagraphStyle()
-    para.alignment = .center
-    para.lineSpacing = 8
-
-    let title = NSAttributedString(string: shot.caption, attributes: [
-        .font: NSFont.systemFont(ofSize: 88, weight: .bold),
-        .foregroundColor: NSColor.white,
-        .paragraphStyle: para,
+func drawText(_ text: String, size: Double, weight: NSFont.Weight, color: NSColor, top: Double) throws {
+    let sideMargin = 40.0
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.alignment = .center
+    paragraph.lineSpacing = 6
+    let string = NSAttributedString(string: text, attributes: [
+        .font: NSFont.systemFont(ofSize: size, weight: weight),
+        .foregroundColor: color,
+        .paragraphStyle: paragraph,
     ])
-    let subtitle = NSAttributedString(string: shot.sub, attributes: [
-        .font: NSFont.systemFont(ofSize: 46, weight: .medium),
-        .foregroundColor: NSColor.white.withAlphaComponent(0.72),
-        .paragraphStyle: para,
-    ])
-
-    let margin = 80.0
-    let textW = W - margin * 2
-    let titleH = title.boundingRect(
-        with: NSSize(width: textW, height: 500),
+    // 幅を超えると黙って折り返し、下の画面に重なる。
+    let measured = string.size()
+    let width = canvas.width - sideMargin * 2
+    guard measured.width <= width else { throw ComposeError.textTooWide(text) }
+    string.draw(
+        with: NSRect(x: sideMargin, y: canvas.height - top - measured.height, width: width, height: measured.height),
         options: [.usesLineFragmentOrigin]
-    ).height
-    let subH = subtitle.boundingRect(
-        with: NSSize(width: textW, height: 300),
-        options: [.usesLineFragmentOrigin]
-    ).height
+    )
+}
 
-    // 上部にキャプション、下に端末画面
-    let titleTop = 130.0
-    title.draw(with: NSRect(x: margin, y: H - titleTop - titleH, width: textW, height: titleH),
-               options: [.usesLineFragmentOrigin])
-    subtitle.draw(with: NSRect(x: margin, y: H - titleTop - titleH - 28 - subH, width: textW, height: subH),
-                  options: [.usesLineFragmentOrigin])
+func drawPanel(_ screen: CGImage, crop: Crop, top: Double, extraHeight: Double, in context: CGContext) throws {
+    let imageHeight = crop.height * panelScale
+    let height = imageHeight + extraHeight
+    let frame = NSRect(x: (canvas.width - panelWidth) / 2, y: canvas.height - top - height, width: panelWidth, height: height)
+    let path = NSBezierPath(roundedRect: frame, xRadius: panelRadius, yRadius: panelRadius)
 
-    // 端末画面（角丸＋影付き）
-    let deviceW = W * 0.82
-    let scale = deviceW / W
-    let deviceH = H * scale
-    let deviceX = (W - deviceW) / 2
-    let captionBottom = H - titleTop - titleH - 28 - subH
-    let gap = 90.0
-    let deviceY = captionBottom - gap - deviceH
-
-    let radius = 58.0 * scale * 2.4
-    let frame = NSRect(x: deviceX, y: deviceY, width: deviceW, height: deviceH)
-
-    ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -18), blur: 46,
-                  color: NSColor.black.withAlphaComponent(0.45).cgColor)
-    let path = NSBezierPath(roundedRect: frame, xRadius: radius, yRadius: radius)
-    NSColor.white.setFill()
+    context.saveGState()
+    context.setShadow(
+        offset: CGSize(width: 0, height: -14), blur: 50, color: NSColor.black.withAlphaComponent(0.4).cgColor
+    )
+    screenBackground.setFill()
     path.fill()
-    ctx.restoreGState()
+    context.restoreGState()
 
-    ctx.saveGState()
+    let source = CGRect(x: 0, y: crop.top, width: canvas.width, height: crop.height)
+    guard let cropped = screen.cropping(to: source) else { throw ComposeError.renderFailed(crop.file) }
+    context.saveGState()
     path.addClip()
-    src.draw(in: frame, from: .zero, operation: .sourceOver, fraction: 1.0)
-    ctx.restoreGState()
+    context.draw(cropped, in: CGRect(x: frame.minX, y: frame.maxY - imageHeight, width: panelWidth, height: imageHeight))
+    context.restoreGState()
+}
 
-    NSGraphicsContext.restoreGraphicsState()
+func compose(_ shot: Shot, copy: Copy, sourceDir: String, in context: CGContext) throws {
+    let panelTop = 700.0
 
-    // App Store Connect はアルファ付き PNG を拒否する。
-    // noneSkipLast のコンテキストへ描き直してアルファを落とす。
-    guard let cg = rep.cgImage,
-          let opaqueCtx = CGContext(
-              data: nil, width: Int(W), height: Int(H),
-              bitsPerComponent: 8, bytesPerRow: 0,
-              space: CGColorSpaceCreateDeviceRGB(),
-              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-          ) else {
-        print("context failed: \(shot.file)"); continue
+    NSGradient(starting: shot.top, ending: shot.bottom)?.draw(in: NSRect(origin: .zero, size: canvas), angle: -90)
+    try drawText(copy.title, size: 164, weight: .heavy, color: shot.text, top: 110)
+    try drawText(copy.subtitle, size: 62, weight: .semibold, color: shot.text.withAlphaComponent(0.85), top: 570)
+
+    var top = panelTop
+    for (index, crop) in shot.crops.enumerated() {
+        let screen = try loadScreen("\(sourceDir)/\(crop.file).png")
+        let isLast = index == shot.crops.count - 1
+        // 最後の画面は画像の下端まで伸ばす。その前の画面は、重ねる画面の角の後ろに隙間が見えないよう少し長くする。
+        let gapToBottom = isLast ? max(0, canvas.height - top - crop.height * panelScale) : 0
+        try drawPanel(screen, crop: crop, top: top, extraHeight: gapToBottom + panelRadius * 2, in: context)
+        top += crop.height * panelScale
     }
-    opaqueCtx.draw(cg, in: CGRect(x: 0, y: 0, width: W, height: H))
-    guard let flat = opaqueCtx.makeImage() else {
-        print("flatten failed: \(shot.file)"); continue
-    }
-    // NSBitmapImageRep を経由すると alpha 情報が復活してしまうため、
-    // CGImage を CGImageDestination で直接書き出す。
-    let dest = "\(outDir)/\(shot.file).png"
+}
+
+func write(_ image: CGImage, to path: String) throws {
     guard let destination = CGImageDestinationCreateWithURL(
-        URL(fileURLWithPath: dest) as CFURL, "public.png" as CFString, 1, nil
-    ) else {
-        print("destination failed: \(shot.file)"); continue
+        URL(fileURLWithPath: path) as CFURL, "public.png" as CFString, 1, nil
+    ) else { throw ComposeError.renderFailed(path) }
+    // 画像自体は不透明だが、ImageIO は既定で RGBA として書き出し、App Store Connect に拒否される。
+    CGImageDestinationAddImage(destination, image, [kCGImagePropertyHasAlpha: false] as CFDictionary)
+    guard CGImageDestinationFinalize(destination) else { throw ComposeError.renderFailed(path) }
+}
+
+func run() throws {
+    let arguments = CommandLine.arguments
+    guard arguments.count == 4, ["ja", "en"].contains(arguments[3]) else { throw ComposeError.usage }
+    let (sourceDir, outputDir, language) = (arguments[1], arguments[2], arguments[3])
+
+    for shot in shots {
+        let path = "\(outputDir)/\(shot.output).png"
+        guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                  data: nil, width: Int(canvas.width), height: Int(canvas.height),
+                  bitsPerComponent: 8, bytesPerRow: 0, space: colorSpace,
+                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+              )
+        else { throw ComposeError.renderFailed(path) }
+        context.interpolationQuality = .high
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+
+        try compose(shot, copy: language == "ja" ? shot.ja : shot.en, sourceDir: sourceDir, in: context)
+        guard let image = context.makeImage() else { throw ComposeError.renderFailed(path) }
+        try write(image, to: path)
+        print("wrote \(path)")
     }
-    // flat 自体は不透明だが、ImageIO は既定で RGBA として書き出すため明示する。
-    let props: [CFString: Any] = [kCGImagePropertyHasAlpha: false]
-    CGImageDestinationAddImage(destination, flat, props as CFDictionary)
-    guard CGImageDestinationFinalize(destination) else {
-        print("write failed: \(shot.file)"); continue
-    }
-    print("wrote \(dest)")
+}
+
+do {
+    try run()
+} catch {
+    FileHandle.standardError.write(Data("\(error)\n".utf8))
+    exit(1)
 }

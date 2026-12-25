@@ -23,13 +23,37 @@ xcrun xcresulttool export attachments --path /tmp/shots-ja.xcresult --output-pat
 # manifest.json の suggestedHumanReadableName から目的のファイルを引く
 ```
 
-## 2. キャッチコピーを合成する
+撮れるのは次の5枚。`<srcDir>` に `01-home.png` のような名前で置く。
+
+| ファイル | 画面 |
+|---|---|
+| `01-home` | ホーム |
+| `02-record` | 記録（カレンダー） |
+| `03-stats` | 成績（打撃） |
+| `04-plate-input` | 打席入力 |
+| `05-stats-pitching` | 成績（投球） |
+
+数字の矛盾（打点と得点、アウト数など）は `DemoDataSeederTests` が見張る。
+デモ試合は撮影日から45日前までに置く。撮るのは2月の後半以降で、月の17日以降がよい。
+年の初めだと前の年の試合が今季の成績から外れ、月の前半だとカレンダーの勝敗の印が減る。
+
+## 2. 見出しを合成する
 
 ```bash
 swift tools/appstore/compose-screenshots.swift <srcDir> <outDir> <ja|en>
 ```
 
-出力は 1320×2868（App Store 6.9インチ必須サイズ）。
+出力は 1320×2868（App Store 6.9インチ必須サイズ）・アルファなしの4枚。`<outDir>` は先に作っておく。
+
+| ファイル | 使う画面 |
+|---|---|
+| `01-stats` | `03-stats` に `05-stats-pitching` を重ねる |
+| `02-plate-input` | `04-plate-input` |
+| `03-home` | `01-home` |
+| `04-calendar` | `02-record` |
+
+画面は、時計・下のメニュー・途中で切れる行が入らない位置で切り取っている。
+アプリの画面や撮影する機種を変えたら、スクリプトの `Crop` の数字も見直し、できた画像を1枚ずつ開いて確かめる。
 
 ## 3. App Store Connect へ登録する
 
@@ -60,6 +84,10 @@ bundle exec ruby tools/appstore/sync_screenshots.rb
 
 `tools/appstore/sync_screenshots.rb` は削除 → 0枚になるまで待機 →
 アップロード → 検証を順に行うため、この問題が起きない。
+
+合成した画像を `fastlane/screenshots/` の `ja/`（日本語）と `en-US/`（英語）へ写してから実行する。
+フォルダにある PNG が、名前の順にすべて登録される。
+前の画像はファイル名が違うと残るので、置き換える前に消しておく。
 
 ## 素材の置き場所
 
