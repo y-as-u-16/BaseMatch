@@ -2,7 +2,7 @@
 
 草野球・ソフトボールの試合記録アプリ。打席と登板を記録すると、打率・出塁率・OPS・防御率・WHIP を自動で計算する。
 
-アカウント登録は不要で、データは端末内にのみ保存される。
+アカウント登録は不要で、試合や選手の記録は端末内にのみ保存される。見返す画面に AdMob のバナー広告を出す。
 
 ## 動作環境
 
@@ -13,7 +13,7 @@
 
 ```
 BaseMatch/
-├── Core/        テーマ、多言語、共通部品
+├── Core/        テーマ、多言語、共通部品、広告
 ├── Domain/      成績計算とアプリ状態（AppStore）
 ├── Models/      SwiftData モデル
 └── Features/    画面（Home / Games / Stats / Settings）
@@ -48,12 +48,19 @@ fastlane をローカルで動かすには Team ID が要る。CI では GitHub 
 echo 'FASTLANE_TEAM_ID=<Apple Developer の Team ID>' > .env
 ```
 
+Release ビルドには `Config/Release.xcconfig` が要る（コミットしない）。
+
+```bash
+cp Config/Release.xcconfig.example Config/Release.xcconfig
+```
+
 ## ドキュメント
 
 | ファイル | 内容 |
 |---|---|
 | [docs/MIGRATION_SPEC.md](docs/MIGRATION_SPEC.md) | Flutter 版からの移行仕様。成績計算ロジックの詳細 |
 | [docs/DESIGN_SPEC.md](docs/DESIGN_SPEC.md) | UI デザイン方針とカラー定義 |
+| [docs/ADS.md](docs/ADS.md) | 広告の置き場所、AdMob の ID、同意の順番、集めるデータ |
 | [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) | App Store 掲載画像の作り方 |
 | [PRIVACY.md](PRIVACY.md) | プライバシーポリシー（アプリ内からリンクしている） |
 
