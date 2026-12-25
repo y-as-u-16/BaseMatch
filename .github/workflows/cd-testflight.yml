@@ -43,6 +43,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # ID の登録漏れや間違いで早く止まるよう、最初に実行する。
+      - name: 本番の AdMob ID を設定
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
+        run: ./scripts/write-release-config.sh
+
       # ruby-version は .ruby-version から読まれる。ローカルと CI で
       # 同じ Ruby を使い、Gemfile.lock の解決結果を一致させるため。
       - uses: ruby/setup-ruby@v1
@@ -106,4 +113,4 @@ jobs:
         if: ${{ always() }}
         run: |
           security delete-keychain "$RUNNER_TEMP/fastlane_tmp_keychain-db" || true
-          rm -f ~/.ssh/match_deploy_key ~/.ssh/config
+          rm -f ~/.ssh/match_deploy_key ~/.ssh/config Config/Release.xcconfig
