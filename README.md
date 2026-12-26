@@ -36,7 +36,7 @@ xcodebuild test -project BaseMatch.xcodeproj -scheme BaseMatch \
 
 ## CI/CD
 
-- **CI**: PR ごとにビルドとテスト（`.github/workflows/ci-main.yml`）
+- **CI**: PR ごとにビルドとテスト。文書だけの変更ならテストを飛ばして合格にする（`.github/workflows/ci-main.yml`）
 - **Guards**: 機密情報の混入と依存方向を検査（`.github/workflows/guards.yml`）
 - **CD**: main への push で TestFlight へ配信（`.github/workflows/cd-testflight.yml`）
 
