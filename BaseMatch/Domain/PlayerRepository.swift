@@ -52,7 +52,7 @@ struct PlayerRepository {
     func renamePlayer(id: String, name: String, myTeamId: String) throws {
         let trimmed = try validatedName(name, myTeamId: myTeamId, excluding: id)
         guard let player = try players(myTeamId: myTeamId).first(where: { $0.id == id }) else {
-            throw AppError.notFound("選手が見つかりません")
+            throw AppError.notFound(L10n.playerNotFound)
         }
 
         let oldName = player.name
@@ -85,7 +85,7 @@ struct PlayerRepository {
     func setDefaultPlayer(id: String, myTeamId: String) throws {
         let teamPlayers = try players(myTeamId: myTeamId)
         guard let target = teamPlayers.first(where: { $0.id == id }) else {
-            throw AppError.notFound("選手が見つかりません")
+            throw AppError.notFound(L10n.playerNotFound)
         }
 
         try context.saveOrRollback {
@@ -103,12 +103,12 @@ struct PlayerRepository {
     ) throws -> String {
         let trimmed = name.trimmed
         guard !trimmed.isEmpty else {
-            throw AppError.validation("選手名を入力してください")
+            throw AppError.validation(L10n.playerNameRequired)
         }
         let duplicated = try players(myTeamId: myTeamId)
             .contains { $0.name == trimmed && $0.id != id }
         guard !duplicated else {
-            throw AppError.validation("同じ名前の選手が登録されています")
+            throw AppError.validation(L10n.playerNameDuplicated)
         }
         return trimmed
     }

@@ -1,14 +1,14 @@
 import Foundation
 
 enum AppError: LocalizedError, Equatable {
-    case validation(String)
-    case notFound(String)
-    case database(String)
+    case validation(LocalizedStringResource)
+    case notFound(LocalizedStringResource)
+    case database(LocalizedStringResource)
 
     var errorDescription: String? {
         switch self {
         case let .validation(message), let .notFound(message), let .database(message):
-            message
+            String(localized: message)
         }
     }
 }

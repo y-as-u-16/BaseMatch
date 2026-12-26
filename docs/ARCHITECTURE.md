@@ -25,7 +25,7 @@ SwiftUI + SwiftData。ViewModel は置かず、1つの `AppStore` を全画面�
 
 アプリの入口は `BaseMatchApp.swift`。保存先（`ModelContainer`）と `AdsGate` を作り、`RootView` を開く。
 
-`Domain` と `Core` は互いに使い合っている。`Core` の共通部品は `AppStore` やモデルを受け取り、`AppStore` は文言のために `Core` の `L10n` を使う。
+`Domain` と `Core` は互いに使い合っている。`Core` の共通部品は `AppStore` やモデルを受け取り、`AppStore` と Repository は文言のために `Core` の `L10n` を使う。
 
 ## データの持ち方
 
@@ -54,6 +54,7 @@ SwiftData の `@Query` は画面ごとの読み込みになるため使わない
 
 - 出し方は、名前を入れるシート（チーム・選手の追加と改名）が入力欄の下の赤い文字、ほかは `messageAlert`
 - 失敗したら画面を閉じず、入力も残す。閉じるか次へ進むのは、文言が `nil` のときだけ
+- 失敗の理由は、表示中の言語で出るよう `L10n` の文言を `AppError` に渡す。文字を直接書かない
 - 入力の誤りは Repository が決めた理由をそのまま出す。保存や削除そのものの失敗は、英語の技術的な文のままだと伝わらないため、`L10n.saveFailed` / `L10n.deleteFailed` に置き換え、元のエラーは種類と番号だけをログに残す
 
 まとめて戻せるのは、Repository のメソッド1回分まで。試合とイニング得点は `createGame` / `updateGame` に一緒に渡し、片方だけが残らないよう1回で保存する。

@@ -36,6 +36,18 @@ struct L10nLocaleTests {
         #expect(en == "Language")
     }
 
+    @Test("デフォルトのチーム名に添える印は、かっこも含めて選んだ言語の書き方になる")
+    func defaultTeamNameFollowsLanguage() {
+        let original = L10nLanguage.shared.overrideLocale
+        defer { L10nLanguage.shared.overrideLocale = original }
+
+        L10nLanguage.shared.overrideLocale = Locale(identifier: "ja_JP")
+        #expect(String(localized: L10n.defaultMyTeamName("100%ズ")) == "100%ズ（デフォルト）")
+
+        L10nLanguage.shared.overrideLocale = Locale(identifier: "en_US")
+        #expect(String(localized: L10n.defaultMyTeamName("100%ズ")) == "100%ズ (Default)")
+    }
+
     /// 通知が届かないと、表示済みの画面に前の言語が残る（#63）。
     @Test("文言を読んだ側に、言語の変更が通知される")
     func changingLocaleNotifiesReaders() async {

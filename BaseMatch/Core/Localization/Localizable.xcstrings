@@ -343,6 +343,18 @@
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "選手名" } }
       }
     },
+    "player.validation.nameDuplicated" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A player with this name already exists" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "同じ名前の選手が登録されています" } }
+      }
+    },
+    "player.notFound" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Player not found" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "選手が見つかりません" } }
+      }
+    },
     "player.empty" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Add players to pick them when recording." } },
@@ -479,6 +491,12 @@
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a score of 0 or more" } },
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "0以上の点数を入力してください" } }
+      }
+    },
+    "game.validation.inningsCountPositive" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter 1 or more innings" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "イニング数は1以上で入力してください" } }
       }
     },
     "game.field.locationOptional" : {
@@ -647,6 +665,12 @@
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "試合が見つかりません" } }
       }
     },
+    "game.validation.gameRequired" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No game selected" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "試合が指定されていません" } }
+      }
+    },
     "game.detail.addPlateAppearance" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Add At Bat" } },
@@ -693,6 +717,24 @@
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter the player name" } },
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "選手名を入力してください" } }
+      }
+    },
+    "pa.validation.inningPositive" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter an inning of 1 or more" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "イニングは1以上で入力してください" } }
+      }
+    },
+    "pa.validation.rbiNonNegative" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter 0 or more RBI" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "打点は0以上で入力してください" } }
+      }
+    },
+    "plateAppearance.notFound" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "At-bat not found" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "打席記録が見つかりません" } }
       }
     },
     "pa.field.batterName" : {
@@ -803,6 +845,24 @@
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "投球回" } }
       }
     },
+    "pitching.validation.outsRequired" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter at least 1 out for innings pitched" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "投球回は1アウト以上で入力してください" } }
+      }
+    },
+    "pitching.validation.valueNonNegative" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a value of 0 or more" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "0以上の値を入力してください" } }
+      }
+    },
+    "pitching.notFound" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pitching record not found" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "投球記録が見つかりません" } }
+      }
+    },
     "stats.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Stats" } },
@@ -905,6 +965,12 @@
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "チーム名を入力してください" } }
       }
     },
+    "myTeam.notFound" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Team not found" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "チームが見つかりません" } }
+      }
+    },
     "myTeam.selectLabel" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "My Team" } },
@@ -963,6 +1029,12 @@
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Default" } },
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "デフォルト" } }
+      }
+    },
+    "myTeam.defaultName %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ (Default)" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "%@（デフォルト）" } }
       }
     },
     "settings.appearanceSection" : {
