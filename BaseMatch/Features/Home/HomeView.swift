@@ -61,11 +61,11 @@ struct HomeView: View {
 
     private func prepareAds() async {
         guard adsTrigger.isReady else { return }
-        if adsGate.mayPrompt {
+        if await adsGate.mayPrompt() {
             // 起動画面や、前の画面が閉じるアニメーションに確認を重ねない。
             try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled else { return }
         }
+        guard !Task.isCancelled else { return }
         // 確認の画面が出ると scenePhase が変わって task は取り消されるため、最後まで走る別の Task に渡す。
         Task { await adsGate.prepare(canInterrupt: { isAtHome }) }
     }

@@ -1,7 +1,7 @@
 import Observation
 import OSLog
 
-/// 広告を読み込む前に、ヨーロッパなどの同意 → 追跡の確認の順で済ませる。済むまでは枠 ID を渡さない。
+/// 広告を読み込む前に、ヨーロッパなどの同意 → 追跡の確認の順で済ませる。済むまでは画面に枠 ID を渡さない。
 @MainActor
 @Observable
 final class AdsGate {
@@ -10,24 +10,29 @@ final class AdsGate {
     /// 同意を後から変えられるようにする義務がある地域だけ true。
     private(set) var showsPrivacyOptions = false
 
-    @ObservationIgnored private let configuredUnitID: String?
     @ObservationIgnored private let client: AdsConsentClient
+    @ObservationIgnored private let resolveUnitID: @MainActor () async -> String?
+    /// 同時に呼ばれても調べるのは一度だけにするため、結果でなく Task を持つ。
+    @ObservationIgnored private lazy var configuredUnitID = Task { await resolveUnitID() }
     @ObservationIgnored private var isPreparing = false
     /// 設定で先に同意した人にも、最初の試合を記録してホームに戻るまでは追跡を聞かず、広告も始めない。
     @ObservationIgnored private var mayStartAds = false
     @ObservationIgnored private var hasStartedAds = false
     private static let logger = Logger(subsystem: "com.basematch.app", category: "Ads")
 
-    init(unitID: String?, client: AdsConsentClient) {
-        configuredUnitID = unitID
+    /// - Parameter resolveUnitID: 広告を出さないときは nil を返す。
+    init(client: AdsConsentClient, resolveUnitID: @escaping @MainActor () async -> String?) {
         self.client = client
+        self.resolveUnitID = resolveUnitID
     }
 
-    var mayPrompt: Bool { configuredUnitID != nil && !client.hasAnsweredTracking() }
+    func mayPrompt() async -> Bool {
+        await configuredUnitID.value != nil && !client.hasAnsweredTracking()
+    }
 
     /// 入力中に確認を割り込ませないため、割り込めない場面では途中でやめる。割り込めるようになったら呼び直す。
     func prepare(canInterrupt: @MainActor () -> Bool) async {
-        guard configuredUnitID != nil, bannerUnitID == nil, !isPreparing else { return }
+        guard let unitID = await configuredUnitID.value, bannerUnitID == nil, !isPreparing else { return }
         isPreparing = true
         defer { isPreparing = false }
         do {
@@ -43,12 +48,12 @@ final class AdsGate {
         guard canInterrupt() else { return }
         mayStartAds = true
         await requestTrackingIfConsented()
-        applyConsent()
+        applyConsent(unitID: unitID)
     }
 
     /// 試合を全部消した人には `prepare` が始まらない。それでも同意を変えられるよう、設定を開いたときに状態だけ確かめる。
     func refreshPrivacyOptions() async {
-        guard configuredUnitID != nil, bannerUnitID == nil, !isPreparing else { return }
+        guard await configuredUnitID.value != nil, bannerUnitID == nil, !isPreparing else { return }
         do {
             try await client.updateConsentInfo()
         } catch {
@@ -58,7 +63,8 @@ final class AdsGate {
     }
 
     func presentPrivacyOptions() async throws {
-        defer { applyConsent() }
+        let unitID = await configuredUnitID.value
+        defer { applyConsent(unitID: unitID) }
         try await client.presentPrivacyOptions()
         await requestTrackingIfConsented()
     }
@@ -72,10 +78,10 @@ final class AdsGate {
         await client.requestTracking()
     }
 
-    private func applyConsent() {
+    private func applyConsent(unitID: String?) {
         showsPrivacyOptions = client.requiresPrivacyOptions()
         // アプリが前面に無いと、追跡の確認は出ないまま終わる。答えが無いうちは始めず、次の機会に聞き直す。
-        guard mayStartAds, client.canRequestAds(), !needsTrackingAnswer else {
+        guard let unitID, mayStartAds, client.canRequestAds(), !needsTrackingAnswer else {
             bannerUnitID = nil
             return
         }
@@ -83,6 +89,6 @@ final class AdsGate {
             hasStartedAds = true
             client.startAds()
         }
-        bannerUnitID = configuredUnitID
+        bannerUnitID = unitID
     }
 }

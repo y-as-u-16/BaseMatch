@@ -4,14 +4,23 @@ import SwiftUI
 @main
 struct BaseMatchApp: App {
     private let container: ModelContainer
-    @State private var adsGate = AdsGate(
-        unitID: AdsConfiguration.bannerUnitID(
+    @State private var adsGate = AdsGate(client: .live) {
+        await AdsConfiguration.bannerUnitID(
             infoValue: Bundle.main.object(forInfoDictionaryKey: AdsConfiguration.bannerUnitIDKey),
             arguments: CommandLine.arguments,
-            isRunningTests: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-        ),
-        client: .live
-    )
+            isRunningTests: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil,
+            isDebugBuild: Self.isDebugBuild,
+            readDistribution: AppDistribution.current
+        )
+    }
+
+    private static var isDebugBuild: Bool {
+        #if DEBUG
+        true
+        #else
+        false
+        #endif
+    }
 
     init() {
         do {
