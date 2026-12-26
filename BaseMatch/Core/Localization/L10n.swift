@@ -246,6 +246,8 @@ enum L10n {
     static var settingsTooltipOpen: LocalizedStringResource { t("settings.tooltipOpen") }
     static var settingsAboutSection: LocalizedStringResource { t("settings.aboutSection") }
     static var settingsPrivacyPolicy: LocalizedStringResource { t("settings.privacyPolicy") }
+    /// 翻訳と同じ仕組みで選び、画面の文言とリンク先の言語がずれないようにする。
+    static var privacyPolicyURL: URL { URL(string: String(localized: t("settings.privacyPolicyURL")))! }
     static var settingsAdPrivacy: LocalizedStringResource { t("settings.adPrivacy") }
     static var settingsAdPrivacyError: LocalizedStringResource { t("settings.adPrivacyError") }
     static var settingsVersion: LocalizedStringResource { t("settings.version") }

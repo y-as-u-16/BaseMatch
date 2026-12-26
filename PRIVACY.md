@@ -1,5 +1,13 @@
 # プライバシーポリシー / Privacy Policy
 
+> 最新のプライバシーポリシーは、紹介サイトに移りました: [日本語](https://y-as-u-16.github.io/privacy/basematch/)
+>
+> このページは、以前のバージョンのアプリから開けるように残しています。
+>
+> The latest privacy policy has moved to our website: [English](https://y-as-u-16.github.io/privacy/basematch/en/)
+>
+> This page is kept so that links in earlier versions of the App keep working.
+
 最終更新日 / Last updated: 2026-12-25
 
 ---
