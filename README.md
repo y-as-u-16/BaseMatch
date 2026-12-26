@@ -62,7 +62,7 @@ cp Config/Release.xcconfig.example Config/Release.xcconfig
 | [docs/DESIGN_SPEC.md](docs/DESIGN_SPEC.md) | UI デザイン方針とカラー定義 |
 | [docs/ADS.md](docs/ADS.md) | 広告の置き場所、AdMob の ID、同意の順番、集めるデータ |
 | [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) | App Store 掲載画像の作り方 |
-| [PRIVACY.md](PRIVACY.md) | プライバシーポリシー（アプリ内からリンクしている） |
+| [PRIVACY.md](PRIVACY.md) | 旧プライバシーポリシー（2.2.0 以前のアプリがリンクしている。最新は[紹介サイト](https://y-as-u-16.github.io/privacy/basematch/)） |
 
 ## ライセンス
 

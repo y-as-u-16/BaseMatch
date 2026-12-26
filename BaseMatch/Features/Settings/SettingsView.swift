@@ -121,7 +121,7 @@ struct SettingsView: View {
 
             // App Review Guideline 5.1.1(i) がアプリ内からのアクセスを必須としている。
             Section(L10n.settingsAboutSection) {
-                Link(destination: Self.privacyPolicyURL) {
+                Link(destination: L10n.privacyPolicyURL) {
                     HStack {
                         Label(L10n.settingsPrivacyPolicy, systemImage: "hand.raised")
                             .foregroundStyle(.primary)
@@ -229,10 +229,6 @@ struct SettingsView: View {
             }
         }
     }
-
-    private static let privacyPolicyURL = URL(
-        string: "https://github.com/y-as-u-16/BaseMatch/blob/main/PRIVACY.md"
-    )!
 
     private static var appVersion: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "-"

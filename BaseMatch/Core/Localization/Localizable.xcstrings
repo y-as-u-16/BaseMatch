@@ -1127,6 +1127,12 @@
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "プライバシーポリシー" } }
       }
     },
+    "settings.privacyPolicyURL" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "https://y-as-u-16.github.io/privacy/basematch/en/" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "https://y-as-u-16.github.io/privacy/basematch/" } }
+      }
+    },
     "settings.adPrivacy" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Ad Privacy Settings" } },
