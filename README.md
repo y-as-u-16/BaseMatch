@@ -16,7 +16,7 @@ BaseMatch/
 ├── Core/        テーマ、多言語、共通部品、広告
 ├── Domain/      成績計算とアプリ状態（AppStore）
 ├── Models/      SwiftData モデル
-└── Features/    画面（Home / Games / Stats / Settings）
+└── Features/    画面（Home / Games / Stats / Settings / MyTeam）
 ```
 
 MV（Model-View）パターンを採る。`@Observable` な `AppStore` を `@Environment` で配り、ViewModel は置かない。Apple の SwiftData サンプルと同じ構成。
@@ -36,7 +36,7 @@ xcodebuild test -project BaseMatch.xcodeproj -scheme BaseMatch \
 
 ## CI/CD
 
-- **CI**: PR ごとにビルドとテスト（`.github/workflows/ci-main.yml`）
+- **CI**: PR ごとにビルドとテスト。文書だけの変更ならテストを飛ばして合格にする（`.github/workflows/ci-main.yml`）
 - **Guards**: 機密情報の混入と依存方向を検査（`.github/workflows/guards.yml`）
 - **CD**: main への push で TestFlight へ配信（`.github/workflows/cd-testflight.yml`）
 
@@ -58,6 +58,7 @@ cp Config/Release.xcconfig.example Config/Release.xcconfig
 
 | ファイル | 内容 |
 |---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 設計。フォルダの役割、データの持ち方と保存の流れ、設計の検査 |
 | [docs/MIGRATION_SPEC.md](docs/MIGRATION_SPEC.md) | Flutter 版からの移行仕様。成績計算ロジックの詳細 |
 | [docs/DESIGN_SPEC.md](docs/DESIGN_SPEC.md) | UI デザイン方針とカラー定義 |
 | [docs/ADS.md](docs/ADS.md) | 広告の置き場所、AdMob の ID、同意の順番、集めるデータ |

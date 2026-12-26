@@ -4,14 +4,6 @@ on:
   pull_request:
     branches:
       - main
-    paths-ignore:
-      - '*.md'
-      - 'docs/**'
-      - 'LICENSE'
-      - '**/*.png'
-      - '**/*.jpg'
-      - '**/*.svg'
-      - '**/*.ico'
   workflow_dispatch:
 
 concurrency:
@@ -19,8 +11,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # paths-ignore で飛ばすと必須チェックの Build & Test が付かず、文書だけの PR をマージできない。
+  # ジョブの if で飛ばせば合格として扱われるため、ここで変更の中身を見分ける。
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # PR のチェックアウトはマージコミットなので、1つ前がマージ先になる。
+          fetch-depth: 2
+
+      - name: 文書だけの変更かを判定
+        id: detect
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files=$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD)
+            echo "$files"
+            if ! grep -qvE '^([^/]+\.md|docs/.*|LICENSE)$' <<< "$files"; then
+              code=false
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   test:
     name: Build & Test
+    needs: changes
+    # 判定に失敗したときに飛ばすと、テストなしで合格になってしまう。はっきり false のときだけ飛ばす。
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: macos-26
     timeout-minutes: 30
     env:
