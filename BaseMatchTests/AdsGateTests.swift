@@ -114,6 +114,23 @@ struct AdsGateTests {
         #expect(gate.bannerUnitID == "unit")
     }
 
+    @Test("枠 ID が決まる前に二度呼ばれても、確認は一度だけ")
+    func ignoresConcurrentPrepareBeforeResolution() async {
+        recorder.onTracking = {
+            await Task.yield()
+            return true
+        }
+        let gate = AdsGate(client: recorder.client) {
+            await Task.yield()
+            return "unit"
+        }
+        async let first: Void = gate.prepare(canInterrupt: { true })
+        async let second: Void = gate.prepare(canInterrupt: { true })
+        _ = await (first, second)
+
+        #expect(recorder.calls == ["update", "form", "tracking", "start"])
+    }
+
     @Test("枠 ID は一度だけ調べ、同時に呼ばれても使い回す")
     func resolvesUnitIDOnce() async {
         var resolutions = 0

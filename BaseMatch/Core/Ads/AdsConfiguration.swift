@@ -5,6 +5,14 @@ enum AdsConfiguration {
     /// https://developers.google.com/admob/ios/test-ads
     static let testBannerUnitID = "ca-app-pub-3940256099942544/2435281174"
 
+    static var isDebugBuild: Bool {
+        #if DEBUG
+        true
+        #else
+        false
+        #endif
+    }
+
     static func bannerUnitID(
         infoValue: Any?,
         arguments: [String],

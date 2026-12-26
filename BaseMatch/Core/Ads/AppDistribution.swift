@@ -15,14 +15,11 @@ nonisolated enum AppDistribution: Equatable, Sendable {
     }
 
     /// `AppTransaction` は通信やサインインが無いと失敗することがあるため、iOS 18 で非推奨でもレシートの場所を使う。
-    static func current() async -> AppDistribution {
-        await read { Bundle.main.appStoreReceiptURL?.lastPathComponent }
-    }
-
-    /// レシートの場所の読み取りは数秒止まることがあるため、画面のスレッドでは行わない。
-    /// https://github.com/firebase/firebase-ios-sdk/issues/16726
+    /// 読み取りは数秒止まることがあり、画面のスレッドでは行わない。https://github.com/firebase/firebase-ios-sdk/issues/16726
     @concurrent
-    static func read(receiptFileName: @Sendable () -> String?) async -> AppDistribution {
+    static func current(
+        receiptFileName: @Sendable () -> String? = { Bundle.main.appStoreReceiptURL?.lastPathComponent }
+    ) async -> AppDistribution {
         AppDistribution(receiptFileName: receiptFileName())
     }
 }

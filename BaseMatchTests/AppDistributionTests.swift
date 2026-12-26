@@ -19,11 +19,17 @@ struct AppDistributionTests {
         #expect(AppDistribution(receiptFileName: "Receipt") == .unknown)
     }
 
+    @Test("起動中のアプリのレシートの名前から決める")
+    func readsReceiptOfRunningApp() async {
+        let name = Bundle.main.appStoreReceiptURL?.lastPathComponent
+        #expect(await AppDistribution.current() == AppDistribution(receiptFileName: name))
+    }
+
     @Test("画面のスレッドから呼んでも、読み取りは別のスレッドで行う")
     func readsOffMainThread() async {
-        let distribution = await AppDistribution.read {
-            Thread.isMainThread ? nil : "receipt"
+        let distribution = await AppDistribution.current {
+            Thread.isMainThread ? nil : "sandboxReceipt"
         }
-        #expect(distribution == .appStore)
+        #expect(distribution == .testFlight)
     }
 }

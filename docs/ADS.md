@@ -45,7 +45,8 @@ TestFlight に上げたビルドはそのまま App Store に出せるため、�
 - 見分けるのは `Core/Ads/AppDistribution.swift`。決まるまでは同意も追跡も聞かず、広告も始めない
 - レシートの場所（`Bundle.main.appStoreReceiptURL`）の読み取りは [数秒止まることがある](https://github.com/firebase/firebase-ios-sdk/issues/16726) ため、画面のスレッドの外で行う
 - `appStoreReceiptURL` は iOS 18 から非推奨で、`sandboxReceipt` という名前も Apple の資料に明記を見つけられていない。それでも使うのは、代わりの `AppTransaction.shared` が、通信が要る場合や App Store にサインインしていない場合に失敗することがあるため。名前が変わったら「不明」になり、広告が出なくなる
-- App Store の審査では TestFlight と同じ扱いになり、テスト広告が見える可能性がある
+- 見るのは末尾の名前だけ。TestFlight では場所の名前だけあってファイルが無いことがあるため、ファイルがあるかどうかでは判定しない
+- App Store の審査も `sandboxReceipt` になるとされ、審査員にはテスト広告が見える見込み。審査に出すときは、審査メモに「審査・TestFlight ではテスト広告、App Store 版では本番の広告が出る」と書く
 - AdMob の「テストアプリ」は使わない。バージョン番号で決まるため、公開前にオフへ戻し忘れると、利用者全員にテスト広告が出る
 
 ## 確認の順番

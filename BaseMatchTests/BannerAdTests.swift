@@ -54,6 +54,11 @@ struct AdsConfigurationTests {
         #expect(reads == 0)
     }
 
+    @Test("テストを動かす Debug ビルドを、Debug と見分ける")
+    func detectsDebugBuild() {
+        #expect(AdsConfiguration.isDebugBuild)
+    }
+
     @Test("Debug の設定に入っている枠 ID は、差し替えに使うテスト用と同じ")
     func debugConfigurationUsesTestUnit() {
         let configured = Bundle.main.object(forInfoDictionaryKey: AdsConfiguration.bannerUnitIDKey) as? String

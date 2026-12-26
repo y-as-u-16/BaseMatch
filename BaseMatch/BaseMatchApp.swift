@@ -9,17 +9,9 @@ struct BaseMatchApp: App {
             infoValue: Bundle.main.object(forInfoDictionaryKey: AdsConfiguration.bannerUnitIDKey),
             arguments: CommandLine.arguments,
             isRunningTests: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil,
-            isDebugBuild: Self.isDebugBuild,
-            readDistribution: AppDistribution.current
+            isDebugBuild: AdsConfiguration.isDebugBuild,
+            readDistribution: { await AppDistribution.current() }
         )
-    }
-
-    private static var isDebugBuild: Bool {
-        #if DEBUG
-        true
-        #else
-        false
-        #endif
     }
 
     init() {
