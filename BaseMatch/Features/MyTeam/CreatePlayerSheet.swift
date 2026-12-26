@@ -55,12 +55,8 @@ struct CreatePlayerSheet: View {
             errorMessage = L10n.playerNameRequired
             return
         }
-        errorMessage = nil
-        guard store.createPlayer(name: trimmedName, myTeamId: myTeamId) != nil else {
-            // 重複などはストアがエラーを保持しているのでそれを見せる。
-            errorMessage = store.errorMessage.map { LocalizedStringResource(stringLiteral: $0) }
-            return
-        }
+        errorMessage = failureMessage { try store.createPlayer(name: trimmedName, myTeamId: myTeamId) }
+        guard errorMessage == nil else { return }
         dismiss()
     }
 }

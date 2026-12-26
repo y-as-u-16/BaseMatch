@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import SwiftData
 
 /// 移行元の Riverpod StateNotifier（LocalGameStore / MyTeamStore）に相当する単一ストア。
@@ -14,7 +15,8 @@ final class AppStore {
     private(set) var players: [Player] = []
     private(set) var inningScores: [InningScore] = []
     private(set) var isLoaded = false
-    var errorMessage: String?
+
+    private static let logger = Logger(subsystem: "com.basematch.app", category: "AppStore")
 
     private let gameRepository: GameRepository
     private let myTeamRepository: MyTeamRepository
@@ -75,8 +77,8 @@ final class AppStore {
         myTeams.count > 1 ? teamName(for: game) : nil
     }
 
-    func load() {
-        perform {
+    func load() throws {
+        try perform(orFail: L10n.loadFailed) {
             try fetchAll()
             isLoaded = true
         }
@@ -103,14 +105,6 @@ final class AppStore {
             .map(\.runs)
     }
 
-    func replaceInningScores(gameId: String, home: [Int], away: [Int]) {
-        perform {
-            try gameRepository.replaceInningScores(gameId: gameId, home: home, away: away)
-            games = try gameRepository.games()
-            inningScores = try gameRepository.allInningScores()
-        }
-    }
-
     func players(myTeamId: String) -> [Player] {
         players.filter { $0.myTeamId == myTeamId }
     }
@@ -128,23 +122,23 @@ final class AppStore {
     }
 
     @discardableResult
-    func createPlayer(name: String, myTeamId: String) -> Player? {
-        perform {
+    func createPlayer(name: String, myTeamId: String) throws -> Player {
+        try perform(orFail: L10n.saveFailed) {
             let player = try playerRepository.createPlayer(name: name, myTeamId: myTeamId)
             players = try playerRepository.allPlayers()
             return player
         }
     }
 
-    func deletePlayer(id: String) {
-        perform {
+    func deletePlayer(id: String) throws {
+        try perform(orFail: L10n.deleteFailed) {
             try playerRepository.deletePlayer(id: id)
             players = try playerRepository.allPlayers()
         }
     }
 
-    func renamePlayer(id: String, name: String, myTeamId: String) {
-        perform {
+    func renamePlayer(id: String, name: String, myTeamId: String) throws {
+        try perform(orFail: L10n.saveFailed) {
             try playerRepository.renamePlayer(id: id, name: name, myTeamId: myTeamId)
             players = try playerRepository.allPlayers()
             plateAppearances = try gameRepository.plateAppearances()
@@ -152,22 +146,22 @@ final class AppStore {
         }
     }
 
-    func setDefaultPlayer(id: String, myTeamId: String) {
-        perform {
+    func setDefaultPlayer(id: String, myTeamId: String) throws {
+        try perform(orFail: L10n.saveFailed) {
             try playerRepository.setDefaultPlayer(id: id, myTeamId: myTeamId)
             players = try playerRepository.allPlayers()
         }
     }
 
-    func renameMyTeam(id: String, name: String) {
-        perform {
+    func renameMyTeam(id: String, name: String) throws {
+        try perform(orFail: L10n.saveFailed) {
             try myTeamRepository.renameMyTeam(id: id, name: name)
             myTeams = try myTeamRepository.myTeams()
         }
     }
 
-    func deleteMyTeam(id: String) {
-        perform {
+    func deleteMyTeam(id: String) throws {
+        try perform(orFail: L10n.deleteFailed) {
             try myTeamRepository.deleteMyTeam(
                 id: id,
                 gameRepository: gameRepository,
@@ -192,9 +186,10 @@ final class AppStore {
         innings: Int?,
         homeScore: Int,
         awayScore: Int,
-        isMyTeamHome: Bool
-    ) -> Game? {
-        perform {
+        isMyTeamHome: Bool,
+        inningRuns: (home: [Int], away: [Int])?
+    ) throws -> Game {
+        try perform(orFail: L10n.saveFailed) {
             let game = try gameRepository.createGame(
                 id: id,
                 date: date,
@@ -204,9 +199,11 @@ final class AppStore {
                 innings: innings,
                 homeScore: homeScore,
                 awayScore: awayScore,
-                isMyTeamHome: isMyTeamHome
+                isMyTeamHome: isMyTeamHome,
+                inningRuns: inningRuns
             )
             games = try gameRepository.games()
+            inningScores = try gameRepository.allInningScores()
             return game
         }
     }
@@ -221,9 +218,10 @@ final class AppStore {
         innings: Int?,
         homeScore: Int,
         awayScore: Int,
-        isMyTeamHome: Bool
-    ) -> Game? {
-        perform {
+        isMyTeamHome: Bool,
+        inningRuns: (home: [Int], away: [Int])?
+    ) throws -> Game {
+        try perform(orFail: L10n.saveFailed) {
             let game = try gameRepository.updateGame(
                 gameId: gameId,
                 date: date,
@@ -233,9 +231,11 @@ final class AppStore {
                 innings: innings,
                 homeScore: homeScore,
                 awayScore: awayScore,
-                isMyTeamHome: isMyTeamHome
+                isMyTeamHome: isMyTeamHome,
+                inningRuns: inningRuns
             )
             games = try gameRepository.games()
+            inningScores = try gameRepository.allInningScores()
             return game
         }
     }
@@ -248,8 +248,8 @@ final class AppStore {
         resultDetail: PlateAppearanceResultDetail,
         inning: Int?,
         rbi: Int?
-    ) -> PlateAppearance? {
-        perform {
+    ) throws -> PlateAppearance {
+        try perform(orFail: L10n.saveFailed) {
             let appearance = try gameRepository.addPlateAppearance(
                 gameId: gameId,
                 batterName: batterName,
@@ -274,8 +274,8 @@ final class AppStore {
         walks: Int,
         strikeouts: Int,
         homeRunsAllowed: Int
-    ) -> PitchingAppearance? {
-        perform {
+    ) throws -> PitchingAppearance {
+        try perform(orFail: L10n.saveFailed) {
             let appearance = try gameRepository.addPitchingAppearance(
                 gameId: gameId,
                 pitcherName: pitcherName,
@@ -299,8 +299,8 @@ final class AppStore {
         resultDetail: PlateAppearanceResultDetail,
         inning: Int?,
         rbi: Int?
-    ) {
-        perform {
+    ) throws {
+        try perform(orFail: L10n.saveFailed) {
             try gameRepository.updatePlateAppearance(
                 id: id,
                 batterName: batterName,
@@ -323,8 +323,8 @@ final class AppStore {
         walks: Int,
         strikeouts: Int,
         homeRunsAllowed: Int
-    ) {
-        perform {
+    ) throws {
+        try perform(orFail: L10n.saveFailed) {
             try gameRepository.updatePitchingAppearance(
                 id: id,
                 pitcherName: pitcherName,
@@ -340,8 +340,8 @@ final class AppStore {
         }
     }
 
-    func deleteGame(id: String) {
-        perform {
+    func deleteGame(id: String) throws {
+        try perform(orFail: L10n.deleteFailed) {
             try gameRepository.deleteGame(id: id)
             games = try gameRepository.games()
             inningScores = try gameRepository.allInningScores()
@@ -350,23 +350,23 @@ final class AppStore {
         }
     }
 
-    func deletePlateAppearance(id: String) {
-        perform {
+    func deletePlateAppearance(id: String) throws {
+        try perform(orFail: L10n.deleteFailed) {
             try gameRepository.deletePlateAppearance(id: id)
             plateAppearances = try gameRepository.plateAppearances()
         }
     }
 
-    func deletePitchingAppearance(id: String) {
-        perform {
+    func deletePitchingAppearance(id: String) throws {
+        try perform(orFail: L10n.deleteFailed) {
             try gameRepository.deletePitchingAppearance(id: id)
             pitchingAppearances = try gameRepository.pitchingAppearances()
         }
     }
 
     @discardableResult
-    func createMyTeam(name: String, colorKey: String? = nil, isDefault: Bool = false) -> MyTeam? {
-        perform {
+    func createMyTeam(name: String, colorKey: String? = nil, isDefault: Bool = false) throws -> MyTeam {
+        try perform(orFail: L10n.saveFailed) {
             let team = try myTeamRepository.createMyTeam(
                 name: name,
                 colorKey: colorKey,
@@ -377,8 +377,8 @@ final class AppStore {
         }
     }
 
-    func setDefaultMyTeam(id: String) {
-        perform {
+    func setDefaultMyTeam(id: String) throws {
+        try perform(orFail: L10n.saveFailed) {
             try myTeamRepository.setDefaultMyTeam(id: id)
             myTeams = try myTeamRepository.myTeams()
         }
@@ -406,28 +406,23 @@ final class AppStore {
         )
     }
 
-    private func perform(_ work: () throws -> Void) {
-        do {
-            try work()
-        } catch {
-            recover(from: error)
-        }
-    }
-
-    private func perform<T>(_ work: () throws -> T) -> T? {
+    /// 失敗を戻り値や共有の変数で伝えると、画面が見落としたり、前の失敗の文言が残ったりするため投げる。
+    private func perform<T>(
+        orFail failureText: LocalizedStringResource,
+        _ work: () throws -> T
+    ) throws -> T {
         do {
             return try work()
         } catch {
-            recover(from: error)
-            return nil
+            // rollback しても、保持しているオブジェクトの値は読み直すまで変更後のまま残る。
+            // 読み直しも失敗したときは、元の失敗を伝えることを優先する。
+            try? fetchAll()
+            if error is AppError { throw error }
+            // 選手名などの入力が端末のログに出ないよう、種類と番号だけを残す。
+            let cause = error as NSError
+            Self.logger.error("\(cause.domain, privacy: .public) \(cause.code, privacy: .public)")
+            throw AppError.database(String(localized: failureText))
         }
-    }
-
-    /// rollback しても、保持しているオブジェクトの値は読み直すまで変更後のまま残る。
-    /// 読み直しも失敗したときは、元の失敗を伝えることを優先する。
-    private func recover(from error: any Error) {
-        errorMessage = error.localizedDescription
-        try? fetchAll()
     }
 }
 

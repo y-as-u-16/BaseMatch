@@ -1,14 +1,13 @@
 import SwiftUI
 
 struct RenameSheet: View {
-    @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
     let title: LocalizedStringResource
     let fieldLabel: LocalizedStringResource
     let requiredMessage: LocalizedStringResource
     let currentName: String
-    let onSubmit: (String) -> Void
+    let onSubmit: (String) throws -> Void
 
     @State private var name: String
     @State private var errorMessage: LocalizedStringResource?
@@ -19,7 +18,7 @@ struct RenameSheet: View {
         fieldLabel: LocalizedStringResource,
         requiredMessage: LocalizedStringResource,
         currentName: String,
-        onSubmit: @escaping (String) -> Void
+        onSubmit: @escaping (String) throws -> Void
     ) {
         self.title = title
         self.fieldLabel = fieldLabel
@@ -81,13 +80,8 @@ struct RenameSheet: View {
             errorMessage = requiredMessage
             return
         }
-        errorMessage = nil
-        store.errorMessage = nil
-        onSubmit(trimmedName)
-        guard store.errorMessage == nil else {
-            errorMessage = store.errorMessage.map { LocalizedStringResource(stringLiteral: $0) }
-            return
-        }
+        errorMessage = failureMessage { try onSubmit(trimmedName) }
+        guard errorMessage == nil else { return }
         dismiss()
     }
 }

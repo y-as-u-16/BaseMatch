@@ -35,6 +35,13 @@ struct SaveFailureTests {
                 homeScore: 9, awayScore: 9, isMyTeamHome: false
             )
         },
+        WriteOperation("試合の更新", blocking: "ZINNINGSCORE") {
+            try $0.games.updateGame(
+                gameId: "game1", date: Date(), myTeamId: "other", awayTeamName: "変更後",
+                homeScore: 9, awayScore: 9, isMyTeamHome: false,
+                inningRuns: (home: [5, 5], away: [4, 4])
+            )
+        },
         WriteOperation("打席の追加", blocking: "ZPLATEAPPEARANCE") {
             try $0.games.addPlateAppearance(
                 gameId: "game1", batterName: "田中", resultType: .hit, resultDetail: .single
@@ -44,6 +51,12 @@ struct SaveFailureTests {
             try $0.games.addPitchingAppearance(
                 gameId: "game1", pitcherName: "田中", outsPitched: 3, runs: 0, earnedRuns: 0,
                 hitsAllowed: 0, walks: 0, strikeouts: 0, homeRunsAllowed: 0
+            )
+        },
+        WriteOperation("試合の作成", blocking: "ZINNINGSCORE") {
+            try $0.games.createGame(
+                date: Date(), myTeamId: "team", awayTeamName: "新しい相手",
+                inningRuns: (home: [5, 5], away: [4, 4])
             )
         },
         WriteOperation("イニング得点の入れ替え", blocking: "ZINNINGSCORE") {
@@ -140,17 +153,142 @@ struct SaveFailureTests {
         #expect(try fixture.snapshot() == stored)
     }
 
+    struct StoreOperation: CustomTestStringConvertible, Sendable {
+        let testDescription: String
+        let blockedTable: String
+        let isDeletion: Bool
+        let run: @MainActor @Sendable (AppStore) throws -> Void
+
+        init(
+            _ description: String,
+            blocking table: String,
+            isDeletion: Bool = false,
+            run: @escaping @MainActor @Sendable (AppStore) throws -> Void
+        ) {
+            self.testDescription = description
+            self.blockedTable = table
+            self.isDeletion = isDeletion
+            self.run = run
+        }
+    }
+
+    /// 画面から呼べる、変更を伴う操作のすべて。
+    nonisolated static let storeOperations: [StoreOperation] = [
+        StoreOperation("試合の作成", blocking: "ZGAME") {
+            try $0.createGame(
+                id: "draft", date: Date(), myTeamId: "team", awayTeamName: "新しい相手",
+                location: nil, innings: 1, homeScore: 0, awayScore: 0, isMyTeamHome: true,
+                inningRuns: nil
+            )
+        },
+        StoreOperation("試合の更新", blocking: "ZGAME") {
+            try $0.updateGame(
+                gameId: "game1", date: Date(), myTeamId: "team", awayTeamName: "変更後",
+                location: nil, innings: 1, homeScore: 9, awayScore: 9, isMyTeamHome: true,
+                inningRuns: nil
+            )
+        },
+        StoreOperation("打席の追加", blocking: "ZPLATEAPPEARANCE") {
+            try $0.addPlateAppearance(
+                gameId: "game1", batterName: "田中", resultType: .hit, resultDetail: .single,
+                inning: 1, rbi: 0
+            )
+        },
+        StoreOperation("打席の更新", blocking: "ZPLATEAPPEARANCE") {
+            try $0.updatePlateAppearance(
+                id: "pa-game1", batterName: "変更後", resultType: .out, resultDetail: .k,
+                inning: 9, rbi: 4
+            )
+        },
+        StoreOperation("投球の追加", blocking: "ZPITCHINGAPPEARANCE") {
+            try $0.addPitchingAppearance(
+                gameId: "game1", pitcherName: "田中", outsPitched: 3, runs: 0, earnedRuns: 0,
+                hitsAllowed: 0, walks: 0, strikeouts: 0, homeRunsAllowed: 0
+            )
+        },
+        StoreOperation("投球の更新", blocking: "ZPITCHINGAPPEARANCE") {
+            try $0.updatePitchingAppearance(
+                id: "pitch-game1", pitcherName: "変更後", outsPitched: 9, runs: 9, earnedRuns: 9,
+                hitsAllowed: 9, walks: 9, strikeouts: 9, homeRunsAllowed: 9
+            )
+        },
+        StoreOperation("選手の追加", blocking: "ZPLAYER") {
+            try $0.createPlayer(name: "新人", myTeamId: "team")
+        },
+        StoreOperation("選手の改名", blocking: "ZPLAYER") {
+            try $0.renamePlayer(id: "player1", name: "変更後", myTeamId: "team")
+        },
+        StoreOperation("デフォルト選手の変更", blocking: "ZPLAYER") {
+            try $0.setDefaultPlayer(id: "player2", myTeamId: "team")
+        },
+        StoreOperation("チームの作成", blocking: "ZMYTEAM") {
+            try $0.createMyTeam(name: "新チーム")
+        },
+        StoreOperation("チームの改名", blocking: "ZMYTEAM") {
+            try $0.renameMyTeam(id: "team", name: "変更後")
+        },
+        StoreOperation("デフォルトチームの変更", blocking: "ZMYTEAM") {
+            try $0.setDefaultMyTeam(id: "other")
+        },
+        StoreOperation("試合の削除", blocking: "ZGAME", isDeletion: true) {
+            try $0.deleteGame(id: "game1")
+        },
+        StoreOperation("打席の削除", blocking: "ZPLATEAPPEARANCE", isDeletion: true) {
+            try $0.deletePlateAppearance(id: "pa-game1")
+        },
+        StoreOperation("投球の削除", blocking: "ZPITCHINGAPPEARANCE", isDeletion: true) {
+            try $0.deletePitchingAppearance(id: "pitch-game1")
+        },
+        StoreOperation("選手の削除", blocking: "ZPLAYER", isDeletion: true) {
+            try $0.deletePlayer(id: "player1")
+        },
+        StoreOperation("チームの削除", blocking: "ZMYTEAM", isDeletion: true) {
+            try $0.deleteMyTeam(id: "team")
+        },
+    ]
+
+    @Test("画面から呼ぶ操作はどれも、保存か削除に合った理由を投げ、やり直すと成功する", arguments: storeOperations)
+    func storeReportsFailureAndRetrySucceeds(operation: StoreOperation) throws {
+        let fixture = try Fixture()
+        defer { fixture.removeFiles() }
+        let store = AppStore(context: fixture.context)
+        try store.load()
+        let before = try fixture.storedSnapshot()
+        let reason = operation.isDeletion ? L10n.deleteFailed : L10n.saveFailed
+
+        try fixture.block(operation.blockedTable)
+        #expect(throws: AppError.database(String(localized: reason))) { try operation.run(store) }
+        #expect(try fixture.storedSnapshot() == before)
+
+        try fixture.unblock(operation.blockedTable)
+        try operation.run(store)
+        #expect(try fixture.storedSnapshot() != before)
+    }
+
+    @Test("読み込みに失敗したら理由を投げ、読み込み済みにはしない")
+    func failedLoadIsReported() throws {
+        let fixture = try Fixture()
+        defer { fixture.removeFiles() }
+        let store = AppStore(context: fixture.context)
+
+        try fixture.hide("ZGAME")
+
+        #expect(throws: AppError.database(String(localized: L10n.loadFailed))) { try store.load() }
+        #expect(!store.isLoaded)
+    }
+
     @Test("チームの削除に失敗しても、画面が持つ試合・選手・チームはそのまま使える")
     func storeKeepsRecordsAfterFailedTeamDeletion() throws {
         let fixture = try Fixture()
         defer { fixture.removeFiles() }
         let store = AppStore(context: fixture.context)
-        store.load()
+        try store.load()
 
         try fixture.block("ZMYTEAM")
-        store.deleteMyTeam(id: "team")
+        #expect(throws: AppError.database(String(localized: L10n.deleteFailed))) {
+            try store.deleteMyTeam(id: "team")
+        }
 
-        #expect(store.errorMessage != nil)
         #expect(store.myTeams.map(\.name) == ["自チーム", "別チーム"])
         #expect(Set(store.games.map(\.awayTeamName)) == ["相手1", "相手2", "相手3"])
         #expect(Set(store.players.map(\.name)) == ["田中", "佐藤", "鈴木"])
@@ -163,16 +301,18 @@ struct SaveFailureTests {
         let fixture = try Fixture()
         defer { fixture.removeFiles() }
         let store = AppStore(context: fixture.context)
-        store.load()
+        try store.load()
 
         try fixture.block("ZMYTEAM")
-        store.renameMyTeam(id: "team", name: "変更後")
+        #expect(throws: AppError.self) { try store.renameMyTeam(id: "team", name: "変更後") }
         try fixture.unblock("ZMYTEAM")
         try fixture.block("ZPLAYER")
-        store.renamePlayer(id: "player1", name: "変更後", myTeamId: "team")
+        #expect(throws: AppError.self) {
+            try store.renamePlayer(id: "player1", name: "変更後", myTeamId: "team")
+        }
         try fixture.unblock("ZPLAYER")
         try fixture.block("ZGAME")
-        store.replaceInningScores(gameId: "game1", home: [9], away: [9])
+        #expect(throws: AppError.self) { try updateGame(in: store) }
 
         #expect(store.myTeams.map(\.name) == ["自チーム", "別チーム"])
         #expect(Set(store.players.map(\.name)) == ["田中", "佐藤", "鈴木"])
@@ -181,29 +321,138 @@ struct SaveFailureTests {
         #expect(store.inningRuns(gameId: "game1", isHome: true) == [3])
     }
 
-    @Test("試合の作成に失敗したら nil を返し、やり直すと1件だけ作られる")
-    func retryingGameCreationStoresOnce() throws {
+    @Test(
+        "試合の作成は、試合と得点のどちらで失敗しても何も残さず、やり直すと1件だけ作られる",
+        arguments: ["ZGAME", "ZINNINGSCORE"]
+    )
+    func retryingGameCreationStoresOnce(blockedTable: String) throws {
         let fixture = try Fixture()
         defer { fixture.removeFiles() }
         let store = AppStore(context: fixture.context)
-        store.load()
+        try store.load()
+        let before = try fixture.storedSnapshot()
+
+        try fixture.block(blockedTable)
+        #expect(throws: AppError.database(String(localized: L10n.saveFailed))) {
+            try createGame(in: store)
+        }
+        #expect(store.games.count == 3)
+        #expect(try fixture.storedSnapshot() == before)
+
+        try fixture.unblock(blockedTable)
+        try createGame(in: store)
+        #expect(store.games.count == 4)
+        #expect(store.game(id: "draft")?.homeScore == 3)
+        #expect(store.inningRuns(gameId: "draft", isHome: true) == [1, 2])
+        #expect(store.inningRuns(gameId: "draft", isHome: false) == [0, 4])
+
+        let stored = try fixture.makeFreshContext()
+        #expect(try stored.fetchCount(FetchDescriptor<Game>()) == 4)
+        #expect(try stored.fetchCount(FetchDescriptor<InningScore>()) == 10)
+    }
+
+    @Test("試合の編集で得点の保存に失敗したら、試合の情報も操作前のまま残る")
+    func failedInningScoresKeepGameUntouched() throws {
+        let fixture = try Fixture()
+        defer { fixture.removeFiles() }
+        let store = AppStore(context: fixture.context)
+        try store.load()
+
+        try fixture.block("ZINNINGSCORE")
+        #expect(throws: AppError.self) { try updateGame(in: store) }
+        #expect(store.game(id: "game1")?.awayTeamName == "相手1")
+        #expect(store.inningRuns(gameId: "game1", isHome: true) == [3])
+
+        try fixture.unblock("ZINNINGSCORE")
+        try updateGame(in: store)
+        #expect(store.game(id: "game1")?.awayTeamName == "変更後")
+        #expect(store.game(id: "game1")?.homeScore == 9)
+        #expect(store.inningRuns(gameId: "game1", isHome: true) == [9])
+    }
+
+    @Test("試合の削除に失敗しても、画面が持つ試合と記録は消えずに使える")
+    func storeKeepsRecordsAfterFailedGameDeletion() throws {
+        let fixture = try Fixture()
+        defer { fixture.removeFiles() }
+        let store = AppStore(context: fixture.context)
+        try store.load()
 
         try fixture.block("ZGAME")
-        #expect(createGame(in: store) == nil)
-        #expect(store.games.count == 3)
+        #expect(throws: AppError.database(String(localized: L10n.deleteFailed))) {
+            try store.deleteGame(id: "game1")
+        }
+        #expect(store.game(id: "game1")?.awayTeamName == "相手1")
+        #expect(store.plateAppearances(gameId: "game1").map(\.batterName) == ["田中"])
+        #expect(store.pitchingAppearances(gameId: "game1").map(\.pitcherName) == ["田中"])
+        #expect(store.inningRuns(gameId: "game1", isHome: true) == [3])
 
         try fixture.unblock("ZGAME")
-        #expect(createGame(in: store) != nil)
-        #expect(store.games.count == 4)
-        #expect(try fixture.makeFreshContext().fetchCount(FetchDescriptor<Game>()) == 4)
+        try store.deleteGame(id: "game1")
+        #expect(store.game(id: "game1") == nil)
+        #expect(store.plateAppearances(gameId: "game1").isEmpty)
     }
 
-    private func createGame(in store: AppStore) -> Game? {
-        store.createGame(
+    @Test("画面に出す理由は、失敗のときだけ入り、次に成功すると消える")
+    func failureMessageClearsAfterSuccess() throws {
+        let fixture = try Fixture()
+        defer { fixture.removeFiles() }
+        let store = AppStore(context: fixture.context)
+        try store.load()
+
+        try fixture.block("ZMYTEAM")
+        var message = failureMessage { try store.setDefaultMyTeam(id: "other") }
+        #expect(message.map { String(localized: $0) } == String(localized: L10n.saveFailed))
+
+        try fixture.unblock("ZMYTEAM")
+        message = failureMessage { try store.setDefaultMyTeam(id: "other") }
+        #expect(message == nil)
+        #expect(store.defaultMyTeam?.id == "other")
+    }
+
+    @Test("入力の誤りは、保存の失敗ではなく、その理由をそのまま伝える")
+    func validationReasonIsKept() throws {
+        let fixture = try Fixture()
+        defer { fixture.removeFiles() }
+        let store = AppStore(context: fixture.context)
+        try store.load()
+
+        #expect(throws: AppError.validation("同じ名前の選手が登録されています")) {
+            try store.createPlayer(name: "田中", myTeamId: "team")
+        }
+    }
+
+    @Test("失敗の文言は、アプリで選んだ言語で出る")
+    func failureTextFollowsLanguage() {
+        let original = L10nLanguage.shared.overrideLocale
+        defer { L10nLanguage.shared.overrideLocale = original }
+
+        L10nLanguage.shared.overrideLocale = Locale(identifier: "ja")
+        #expect(String(localized: L10n.saveFailed).hasPrefix("保存できませんでした"))
+        #expect(String(localized: L10n.deleteFailed).hasPrefix("削除できませんでした"))
+        #expect(String(localized: L10n.loadFailed).hasPrefix("記録を読み込めませんでした"))
+
+        L10nLanguage.shared.overrideLocale = Locale(identifier: "en")
+        #expect(String(localized: L10n.saveFailed).hasPrefix("Couldn't save"))
+        #expect(String(localized: L10n.deleteFailed).hasPrefix("Couldn't delete"))
+        #expect(String(localized: L10n.loadFailed).hasPrefix("Couldn't load"))
+    }
+
+    private func createGame(in store: AppStore) throws {
+        try store.createGame(
             id: "draft", date: Date(), myTeamId: "team", awayTeamName: "新しい相手", location: nil,
-            innings: 7, homeScore: 0, awayScore: 0, isMyTeamHome: true
+            innings: 2, homeScore: 3, awayScore: 4, isMyTeamHome: true,
+            inningRuns: (home: [1, 2], away: [0, 4])
         )
     }
+
+    private func updateGame(in store: AppStore) throws {
+        try store.updateGame(
+            gameId: "game1", date: Date(), myTeamId: "team", awayTeamName: "変更後", location: nil,
+            innings: 1, homeScore: 9, awayScore: 9, isMyTeamHome: true,
+            inningRuns: (home: [9], away: [9])
+        )
+    }
+
 }
 
 /// 試合3件（うち1件は別チーム）と、それぞれの打席・投球・得点を持つファイル上のストア。
@@ -256,6 +505,11 @@ struct Fixture {
         for event in ["INSERT", "UPDATE", "DELETE"] {
             try execute("DROP TRIGGER block_\(event)")
         }
+    }
+
+    /// 読み取りも失敗させる。
+    func hide(_ table: String) throws {
+        try execute("ALTER TABLE \(table) RENAME TO HIDDEN")
     }
 
     func makeFreshContext() throws -> ModelContext {

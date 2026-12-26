@@ -54,9 +54,7 @@ struct PlateAppearanceInputView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .onAppear(perform: populateIfNeeded)
-        .alert(alertMessage ?? "", isPresented: .isPresent($alertMessage)) {
-            Button(L10n.cancelButton, role: .cancel) {}
-        }
+        .messageAlert($alertMessage)
     }
 
     private var notFoundBody: some View {
@@ -226,18 +224,17 @@ struct PlateAppearanceInputView: View {
     private func saveAndNext() {
         guard let gameId, let result = draft.selected, let name = validatedBatterName() else { return }
 
-        let saved = store.addPlateAppearance(
-            gameId: gameId,
-            batterName: name,
-            resultType: result.type,
-            resultDetail: result.detail,
-            inning: draft.inning,
-            rbi: draft.rbi
-        )
-        guard saved != nil else {
-            alertMessage = store.errorMessage.map { LocalizedStringResource(stringLiteral: $0) }
-            return
+        alertMessage = failureMessage {
+            try store.addPlateAppearance(
+                gameId: gameId,
+                batterName: name,
+                resultType: result.type,
+                resultDetail: result.detail,
+                inning: draft.inning,
+                rbi: draft.rbi
+            )
         }
+        guard alertMessage == nil else { return }
 
         draft = draft.next(roster: candidates)
 
@@ -257,25 +254,28 @@ struct PlateAppearanceInputView: View {
     private func save() {
         guard let selected = draft.selected, let name = validatedBatterName() else { return }
 
-        if let editRecordId {
-            store.updatePlateAppearance(
-                id: editRecordId,
-                batterName: name,
-                resultType: selected.type,
-                resultDetail: selected.detail,
-                inning: draft.inning,
-                rbi: draft.rbi
-            )
-        } else if let gameId {
-            store.addPlateAppearance(
-                gameId: gameId,
-                batterName: name,
-                resultType: selected.type,
-                resultDetail: selected.detail,
-                inning: draft.inning,
-                rbi: draft.rbi
-            )
+        alertMessage = failureMessage {
+            if let editRecordId {
+                try store.updatePlateAppearance(
+                    id: editRecordId,
+                    batterName: name,
+                    resultType: selected.type,
+                    resultDetail: selected.detail,
+                    inning: draft.inning,
+                    rbi: draft.rbi
+                )
+            } else if let gameId {
+                try store.addPlateAppearance(
+                    gameId: gameId,
+                    batterName: name,
+                    resultType: selected.type,
+                    resultDetail: selected.detail,
+                    inning: draft.inning,
+                    rbi: draft.rbi
+                )
+            }
         }
+        guard alertMessage == nil else { return }
         dismiss()
     }
 }

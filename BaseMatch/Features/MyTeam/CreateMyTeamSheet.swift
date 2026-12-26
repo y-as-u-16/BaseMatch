@@ -54,8 +54,8 @@ struct CreateMyTeamSheet: View {
             errorMessage = L10n.myTeamNameRequired
             return
         }
-        errorMessage = nil
-        guard store.createMyTeam(name: trimmedName) != nil else { return }
+        errorMessage = failureMessage { try store.createMyTeam(name: trimmedName) }
+        guard errorMessage == nil else { return }
         dismiss()
     }
 }

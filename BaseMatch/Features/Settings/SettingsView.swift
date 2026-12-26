@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var teamToDelete: MyTeam?
     @State private var playerToRename: Player?
     @State private var hasAdPrivacyError = false
+    @State private var alertMessage: LocalizedStringResource?
     @State private var bannerAd = BannerAdLoader()
 
     private var canDeleteMyTeam: Bool {
@@ -26,7 +27,7 @@ struct SettingsView: View {
             Section {
                 ForEach(store.myTeams) { team in
                     MyTeamRow(team: team) {
-                        store.setDefaultMyTeam(id: team.id)
+                        alertMessage = failureMessage { try store.setDefaultMyTeam(id: team.id) }
                     }
                     .contextMenu {
                         Button(L10n.renameMyTeamAction, systemImage: "pencil") {
@@ -76,7 +77,9 @@ struct SettingsView: View {
 
                                 if !player.isDefault {
                                     Button(L10n.setDefaultPlayerAction, systemImage: "star") {
-                                        store.setDefaultPlayer(id: player.id, myTeamId: team.id)
+                                        alertMessage = failureMessage {
+                                            try store.setDefaultPlayer(id: player.id, myTeamId: team.id)
+                                        }
                                     }
                                     .accessibilityIdentifier("setDefaultPlayer")
                                 }
@@ -154,6 +157,7 @@ struct SettingsView: View {
         .loadsBannerAd(bannerAd)
         .task { await adsGate.refreshPrivacyOptions() }
         .alert(L10n.settingsAdPrivacyError, isPresented: $hasAdPrivacyError) {}
+        .messageAlert($alertMessage)
         // LocalizedStringResource のまま渡すと、表示中に言語を変えても見出しだけ更新されない。
         .navigationTitle(String(localized: L10n.settingsTitle))
         .navigationBarTitleDisplayMode(.large)
@@ -175,7 +179,7 @@ struct SettingsView: View {
                 requiredMessage: L10n.myTeamNameRequired,
                 currentName: team.name
             ) { newName in
-                store.renameMyTeam(id: team.id, name: newName)
+                try store.renameMyTeam(id: team.id, name: newName)
             }
         }
         .sheet(item: $playerToRename) { player in
@@ -185,7 +189,7 @@ struct SettingsView: View {
                 requiredMessage: L10n.playerNameRequired,
                 currentName: player.name
             ) { newName in
-                store.renamePlayer(id: player.id, name: newName, myTeamId: player.myTeamId)
+                try store.renamePlayer(id: player.id, name: newName, myTeamId: player.myTeamId)
             }
         }
         .confirmationDialog(
@@ -195,7 +199,7 @@ struct SettingsView: View {
         ) {
             Button(L10n.deleteButton, role: .destructive) {
                 if let target = teamToDelete {
-                    store.deleteMyTeam(id: target.id)
+                    alertMessage = failureMessage { try store.deleteMyTeam(id: target.id) }
                 }
                 teamToDelete = nil
             }
@@ -210,7 +214,7 @@ struct SettingsView: View {
         ) {
             Button(L10n.deleteButton, role: .destructive) {
                 if let target = playerToDelete {
-                    store.deletePlayer(id: target.id)
+                    alertMessage = failureMessage { try store.deletePlayer(id: target.id) }
                 }
                 playerToDelete = nil
             }

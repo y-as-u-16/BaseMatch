@@ -54,9 +54,7 @@ struct PitchingInputView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .onAppear(perform: populateIfNeeded)
-        .alert(alertMessage ?? "", isPresented: .isPresent($alertMessage)) {
-            Button(L10n.cancelButton, role: .cancel) {}
-        }
+        .messageAlert($alertMessage)
     }
 
     private var notFoundBody: some View {
@@ -160,31 +158,34 @@ struct PitchingInputView: View {
             return
         }
 
-        if let editRecordId {
-            store.updatePitchingAppearance(
-                id: editRecordId,
-                pitcherName: name,
-                outsPitched: outsPitched,
-                runs: runs,
-                earnedRuns: earnedRuns,
-                hitsAllowed: hitsAllowed,
-                walks: walks,
-                strikeouts: strikeouts,
-                homeRunsAllowed: homeRunsAllowed
-            )
-        } else if let gameId {
-            store.addPitchingAppearance(
-                gameId: gameId,
-                pitcherName: name,
-                outsPitched: outsPitched,
-                runs: runs,
-                earnedRuns: earnedRuns,
-                hitsAllowed: hitsAllowed,
-                walks: walks,
-                strikeouts: strikeouts,
-                homeRunsAllowed: homeRunsAllowed
-            )
+        alertMessage = failureMessage {
+            if let editRecordId {
+                try store.updatePitchingAppearance(
+                    id: editRecordId,
+                    pitcherName: name,
+                    outsPitched: outsPitched,
+                    runs: runs,
+                    earnedRuns: earnedRuns,
+                    hitsAllowed: hitsAllowed,
+                    walks: walks,
+                    strikeouts: strikeouts,
+                    homeRunsAllowed: homeRunsAllowed
+                )
+            } else if let gameId {
+                try store.addPitchingAppearance(
+                    gameId: gameId,
+                    pitcherName: name,
+                    outsPitched: outsPitched,
+                    runs: runs,
+                    earnedRuns: earnedRuns,
+                    hitsAllowed: hitsAllowed,
+                    walks: walks,
+                    strikeouts: strikeouts,
+                    homeRunsAllowed: homeRunsAllowed
+                )
+            }
         }
+        guard alertMessage == nil else { return }
         dismiss()
     }
 
