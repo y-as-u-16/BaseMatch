@@ -27,8 +27,27 @@ AdMob は、App Store に登録したマーケティング URL のドメイン�
 
 ## 広告を出すかどうか
 
-`Core/Ads/AdsConfiguration.swift` の1か所で決める。枠 ID が nil なら、確認も広告も余白も出ない。
+`Core/Ads/AdsConfiguration.swift` の1か所で決める。どの枠 ID で出すかもここで選ぶ。枠 ID が nil なら、確認も広告も余白も出ない。
 有料版（#66）で広告を消すときも、ここにつなぐ。
+
+## 配布元ごとの広告
+
+動作確認で本番の広告をタップすると、AdMob に無効なトラフィックと判定され、配信やアカウントが止まるおそれがある。
+TestFlight に上げたビルドはそのまま App Store に出せるため、ビルド時には分けられない。起動してから配布元を見て、枠 ID だけを差し替える（アプリ ID は本番のまま）。
+
+| 配布元 | レシートのファイル名 | 広告 |
+|---|---|---|
+| App Store | `receipt` | 本番 |
+| TestFlight | `sandboxReceipt` | テスト用 |
+| 不明 | 上のどちらでもない・無い | 出さない。本番用だと自分の表示が無効なトラフィックになりえ、テスト用だと利用者に見えてしまうため |
+| Debug ビルド | 見ない | `Config/Debug.xcconfig` のテスト用 |
+
+- 見分けるのは `Core/Ads/AppDistribution.swift`。決まるまでは同意も追跡も聞かず、広告も始めない
+- レシートの場所（`Bundle.main.appStoreReceiptURL`）の読み取りは [数秒止まることがある](https://github.com/firebase/firebase-ios-sdk/issues/16726) ため、画面のスレッドの外で行う
+- `appStoreReceiptURL` は iOS 18 から非推奨で、`sandboxReceipt` という名前も Apple の資料に明記を見つけられていない。それでも使うのは、代わりの `AppTransaction.shared` が、通信が要る場合や App Store にサインインしていない場合に失敗することがあるため。名前が変わったら「不明」になり、広告が出なくなる
+- 見るのは末尾の名前だけ。TestFlight では場所の名前だけあってファイルが無いことがあるため、ファイルがあるかどうかでは判定しない
+- App Store の審査も `sandboxReceipt` になるとされ、審査員にはテスト広告が見える見込み。審査に出すときは、審査メモに「審査・TestFlight ではテスト広告、App Store 版では本番の広告が出る」と書く
+- AdMob の「テストアプリ」は使わない。バージョン番号で決まるため、公開前にオフへ戻し忘れると、利用者全員にテスト広告が出る
 
 ## 確認の順番
 

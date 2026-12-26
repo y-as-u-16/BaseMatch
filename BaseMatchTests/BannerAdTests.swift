@@ -1,35 +1,86 @@
-import CoreGraphics
+import Foundation
 import Testing
 
 @testable import BaseMatch
 
+@MainActor
 @Suite("広告を出すかどうかの判断")
 struct AdsConfigurationTests {
-    private func unitID(_ value: Any?, arguments: [String] = [], tests: Bool = false) -> String? {
-        AdsConfiguration.bannerUnitID(infoValue: value, arguments: arguments, isRunningTests: tests)
+    private func unitID(
+        _ value: Any?,
+        arguments: [String] = [],
+        tests: Bool = false,
+        debug: Bool = false,
+        distribution: AppDistribution = .appStore
+    ) async -> String? {
+        await AdsConfiguration.bannerUnitID(
+            infoValue: value,
+            arguments: arguments,
+            isRunningTests: tests,
+            isDebugBuild: debug,
+            readDistribution: { distribution }
+        )
     }
 
-    @Test("枠 ID があれば広告を出す")
-    func showsAdsWithUnitID() {
-        #expect(unitID("unit") == "unit")
+    @Test("App Store 版では、設定した枠 ID で広告を出す")
+    func usesConfiguredUnitOnAppStore() async {
+        #expect(await unitID("unit", distribution: .appStore) == "unit")
     }
 
-    @Test("枠 ID が無いか空なら広告を出さない")
-    func hidesAdsWithoutUnitID() {
-        #expect(unitID(nil) == nil)
-        #expect(unitID("") == nil)
+    @Test("TestFlight 版では、テスト用の枠 ID に差し替える")
+    func usesTestUnitOnTestFlight() async {
+        #expect(await unitID("unit", distribution: .testFlight) == AdsConfiguration.testBannerUnitID)
+    }
+
+    @Test("配布元が分からないときは広告を出さない")
+    func hidesAdsWhenDistributionIsUnknown() async {
+        #expect(await unitID("unit", distribution: .unknown) == nil)
+    }
+
+    @Test("Debug では配布元を調べず、設定した枠 ID を使う")
+    func skipsDistributionInDebug() async {
+        var reads = 0
+        let id = await AdsConfiguration.bannerUnitID(
+            infoValue: "unit",
+            arguments: [],
+            isRunningTests: false,
+            isDebugBuild: true,
+            readDistribution: {
+                reads += 1
+                return .unknown
+            }
+        )
+        #expect(id == "unit")
+        #expect(reads == 0)
+    }
+
+    @Test("テストを動かす Debug ビルドを、Debug と見分ける")
+    func detectsDebugBuild() {
+        #expect(AdsConfiguration.isDebugBuild)
+    }
+
+    @Test("Debug の設定に入っている枠 ID は、差し替えに使うテスト用と同じ")
+    func debugConfigurationUsesTestUnit() {
+        let configured = Bundle.main.object(forInfoDictionaryKey: AdsConfiguration.bannerUnitIDKey) as? String
+        #expect(configured == AdsConfiguration.testBannerUnitID)
+    }
+
+    @Test("枠 ID が無いか空なら、どの配布元でも広告を出さない", arguments: [AppDistribution.appStore, .testFlight])
+    func hidesAdsWithoutUnitID(distribution: AppDistribution) async {
+        #expect(await unitID(nil, distribution: distribution) == nil)
+        #expect(await unitID("", distribution: distribution) == nil)
     }
 
     @Test("ユニットテストと UI テストでは広告を出さない")
-    func hidesAdsInTests() {
-        #expect(unitID("unit", tests: true) == nil)
-        #expect(unitID("unit", arguments: ["-disableAds"]) == nil)
+    func hidesAdsInTests() async {
+        #expect(await unitID("unit", tests: true, debug: true) == nil)
+        #expect(await unitID("unit", arguments: ["-disableAds"], debug: true) == nil)
     }
 
     @Test("デモデータでは、指定したときだけ広告を出す")
-    func showsAdsInDemoOnlyWhenAsked() {
-        #expect(unitID("unit", arguments: ["-seedDemoData"]) == nil)
-        #expect(unitID("unit", arguments: ["-seedDemoData", "-showAdsInDemo"]) == "unit")
+    func showsAdsInDemoOnlyWhenAsked() async {
+        #expect(await unitID("unit", arguments: ["-seedDemoData"]) == nil)
+        #expect(await unitID("unit", arguments: ["-seedDemoData", "-showAdsInDemo"]) == "unit")
     }
 }
 

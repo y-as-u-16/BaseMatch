@@ -49,7 +49,7 @@ struct AdsGateTests {
     private let recorder = Recorder()
 
     private func makeGate(unitID: String? = "unit") -> AdsGate {
-        AdsGate(unitID: unitID, client: recorder.client)
+        AdsGate(client: recorder.client) { unitID }
     }
 
     @Test("同意、追跡の確認の順に済ませてから広告を始める")
@@ -78,7 +78,7 @@ struct AdsGateTests {
         let gate = makeGate()
         await gate.prepare(canInterrupt: { true })
 
-        #expect(!gate.mayPrompt)
+        #expect(await !gate.mayPrompt())
         #expect(recorder.calls == ["update", "form", "start"])
     }
 
@@ -89,6 +89,63 @@ struct AdsGateTests {
 
         #expect(recorder.calls.isEmpty)
         #expect(gate.bannerUnitID == nil)
+        #expect(await !gate.mayPrompt())
+    }
+
+    // MARK: - 枠 ID が決まるまで
+
+    @Test("枠 ID が決まるまでは何も聞かず、広告も始めない")
+    func waitsForUnitID() async {
+        let (ids, continuation) = AsyncStream.makeStream(of: String.self)
+        let (started, startedContinuation) = AsyncStream.makeStream(of: Void.self)
+        let gate = AdsGate(client: recorder.client) {
+            startedContinuation.yield()
+            return await ids.first { _ in true }
+        }
+
+        let preparation = Task { await gate.prepare(canInterrupt: { true }) }
+        _ = await started.first { _ in true }
+        #expect(recorder.calls.isEmpty)
+        #expect(gate.bannerUnitID == nil)
+
+        continuation.yield("unit")
+        await preparation.value
+        #expect(recorder.calls == ["update", "form", "tracking", "start"])
+        #expect(gate.bannerUnitID == "unit")
+    }
+
+    @Test("枠 ID が決まる前に二度呼ばれても、確認は一度だけ")
+    func ignoresConcurrentPrepareBeforeResolution() async {
+        recorder.onTracking = {
+            await Task.yield()
+            return true
+        }
+        let gate = AdsGate(client: recorder.client) {
+            await Task.yield()
+            return "unit"
+        }
+        async let first: Void = gate.prepare(canInterrupt: { true })
+        async let second: Void = gate.prepare(canInterrupt: { true })
+        _ = await (first, second)
+
+        #expect(recorder.calls == ["update", "form", "tracking", "start"])
+    }
+
+    @Test("枠 ID は一度だけ調べ、同時に呼ばれても使い回す")
+    func resolvesUnitIDOnce() async {
+        var resolutions = 0
+        let gate = AdsGate(client: recorder.client) {
+            resolutions += 1
+            await Task.yield()
+            return "unit"
+        }
+        async let mayPrompt = gate.mayPrompt()
+        async let refresh: Void = gate.refreshPrivacyOptions()
+        async let prepare: Void = gate.prepare(canInterrupt: { true })
+        _ = await (mayPrompt, refresh, prepare)
+
+        #expect(resolutions == 1)
+        #expect(gate.bannerUnitID == "unit")
     }
 
     @Test("同意が無い間は、追跡も聞かず広告も出さない")
@@ -152,12 +209,12 @@ struct AdsGateTests {
         recorder.onTracking = { false }
         let gate = makeGate()
         await gate.prepare(canInterrupt: { true })
-        #expect(gate.mayPrompt)
+        #expect(await gate.mayPrompt())
         #expect(gate.bannerUnitID == nil)
 
         recorder.onTracking = { true }
         await gate.prepare(canInterrupt: { true })
-        #expect(!gate.mayPrompt)
+        #expect(await !gate.mayPrompt())
         #expect(gate.bannerUnitID == "unit")
     }
 
