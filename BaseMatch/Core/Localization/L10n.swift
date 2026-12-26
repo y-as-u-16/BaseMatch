@@ -236,6 +236,9 @@ enum L10n {
     static var defaultPlayerName: LocalizedStringResource { t("common.defaultPlayerName") }
 
     static var cancelButton: LocalizedStringResource { t("common.cancel") }
+    static var saveFailed: LocalizedStringResource { t("common.saveFailed") }
+    static var deleteFailed: LocalizedStringResource { t("common.deleteFailed") }
+    static var loadFailed: LocalizedStringResource { t("common.loadFailed") }
     static var addButton: LocalizedStringResource { t("common.add") }
     static var doneButton: LocalizedStringResource { t("common.done") }
 

@@ -22,6 +22,7 @@ struct CreateGameView: View {
     @State private var isCreateMyTeamPresented = false
     @State private var awayTeamNameError: LocalizedStringResource?
     @State private var myTeamError: LocalizedStringResource?
+    @State private var alertMessage: LocalizedStringResource?
     @FocusState private var isTextFieldFocused: Bool
 
     private static let baseInningsOptions = [3, 5, 7, 9]
@@ -90,6 +91,7 @@ struct CreateGameView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .onAppear(perform: populateIfNeeded)
+        .messageAlert($alertMessage)
     }
 
     private var notFoundBody: some View {
@@ -444,54 +446,43 @@ struct CreateGameView: View {
         // イニング別が空なら合計は既存値を保つ。0 で上書きすると旧データの記録が消える。
         let submittedHomeScore = hasInningScores ? homeScore : (editingGame?.homeScore ?? 0)
         let submittedAwayScore = hasInningScores ? awayScore : (editingGame?.awayScore ?? 0)
-        let padded = inningRuns.padded(to: selectedInnings)
+        let submittedInningRuns = hasInningScores ? inningRuns.padded(to: selectedInnings) : nil
 
-        if let editGameId {
-            let updated = store.updateGame(
-                gameId: editGameId,
-                date: selectedDate,
-                myTeamId: myTeamId,
-                awayTeamName: trimmedAwayTeam,
-                location: location.normalizedOptional,
-                innings: selectedInnings,
-                homeScore: submittedHomeScore,
-                awayScore: submittedAwayScore,
-                isMyTeamHome: isMyTeamHome
-            )
-            guard updated != nil else { return }
-            if hasInningScores {
-                store.replaceInningScores(
+        alertMessage = failureMessage {
+            if let editGameId {
+                try store.updateGame(
                     gameId: editGameId,
-                    home: padded.home,
-                    away: padded.away
+                    date: selectedDate,
+                    myTeamId: myTeamId,
+                    awayTeamName: trimmedAwayTeam,
+                    location: location.normalizedOptional,
+                    innings: selectedInnings,
+                    homeScore: submittedHomeScore,
+                    awayScore: submittedAwayScore,
+                    isMyTeamHome: isMyTeamHome,
+                    inningRuns: submittedInningRuns
                 )
-            }
-            dismiss()
-        } else {
-            let created = store.createGame(
-                id: newGameId,
-                date: selectedDate,
-                myTeamId: myTeamId,
-                awayTeamName: trimmedAwayTeam,
-                location: location.normalizedOptional,
-                innings: selectedInnings,
-                homeScore: submittedHomeScore,
-                awayScore: submittedAwayScore,
-                isMyTeamHome: isMyTeamHome
-            )
-            guard let created else { return }
-            if hasInningScores {
-                store.replaceInningScores(
-                    gameId: created.id,
-                    home: padded.home,
-                    away: padded.away
-                )
-            }
-            if let openCreatedGame {
-                openCreatedGame(created.id)
             } else {
-                dismiss()
+                try store.createGame(
+                    id: newGameId,
+                    date: selectedDate,
+                    myTeamId: myTeamId,
+                    awayTeamName: trimmedAwayTeam,
+                    location: location.normalizedOptional,
+                    innings: selectedInnings,
+                    homeScore: submittedHomeScore,
+                    awayScore: submittedAwayScore,
+                    isMyTeamHome: isMyTeamHome,
+                    inningRuns: submittedInningRuns
+                )
             }
+        }
+        guard alertMessage == nil else { return }
+
+        if !isEditMode, let openCreatedGame {
+            openCreatedGame(newGameId)
+        } else {
+            dismiss()
         }
     }
 

@@ -7,6 +7,7 @@ struct GamesView: View {
     @State private var path = NavigationPath()
     @State private var selectedDate = Date().dateKey
     @State private var gameToDelete: Game?
+    @State private var alertMessage: LocalizedStringResource?
     /// 下に試合の行が続くので、試合が見えなくならない高さに抑え、届いても行が動かないようにする。
     @State private var bannerAd = BannerAdLoader(maxHeight: 50, reservesSpace: true)
 
@@ -68,7 +69,7 @@ struct GamesView: View {
             ) {
                 Button(L10n.deleteButton, role: .destructive) {
                     if let target = gameToDelete {
-                        store.deleteGame(id: target.id)
+                        alertMessage = failureMessage { try store.deleteGame(id: target.id) }
                     }
                     gameToDelete = nil
                 }
@@ -76,6 +77,7 @@ struct GamesView: View {
             } message: {
                 Text(L10n.deleteGameMessage)
             }
+            .messageAlert($alertMessage)
         }
         .opensCreatedGame(in: $path)
     }

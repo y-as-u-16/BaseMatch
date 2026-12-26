@@ -9,6 +9,7 @@ struct GameDetailView: View {
     @State private var isDeleteGamePresented = false
     @State private var plateAppearanceToDelete: PlateAppearance?
     @State private var pitchingToDelete: PitchingAppearance?
+    @State private var alertMessage: LocalizedStringResource?
 
     init(gameId: String) {
         self.gameId = gameId
@@ -31,8 +32,8 @@ struct GameDetailView: View {
             titleVisibility: .visible
         ) {
             Button(L10n.deleteButton, role: .destructive) {
-                store.deleteGame(id: gameId)
-                dismiss()
+                alertMessage = failureMessage { try store.deleteGame(id: gameId) }
+                if alertMessage == nil { dismiss() }
             }
             Button(L10n.cancelButton, role: .cancel) {}
         } message: {
@@ -45,7 +46,7 @@ struct GameDetailView: View {
         ) {
             Button(L10n.deleteButton, role: .destructive) {
                 if let target = plateAppearanceToDelete {
-                    store.deletePlateAppearance(id: target.id)
+                    alertMessage = failureMessage { try store.deletePlateAppearance(id: target.id) }
                 }
                 plateAppearanceToDelete = nil
             }
@@ -60,7 +61,7 @@ struct GameDetailView: View {
         ) {
             Button(L10n.deleteButton, role: .destructive) {
                 if let target = pitchingToDelete {
-                    store.deletePitchingAppearance(id: target.id)
+                    alertMessage = failureMessage { try store.deletePitchingAppearance(id: target.id) }
                 }
                 pitchingToDelete = nil
             }
@@ -68,6 +69,7 @@ struct GameDetailView: View {
         } message: {
             Text(L10n.deleteCannotUndo)
         }
+        .messageAlert($alertMessage)
     }
 
     private func content(for game: Game) -> some View {

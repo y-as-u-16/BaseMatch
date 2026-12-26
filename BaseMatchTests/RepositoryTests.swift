@@ -1223,3 +1223,16 @@ struct BattingOrderInningScoresTests {
         #expect(topHalf.reduce(0, +) == stored.myTeamScore)
     }
 }
+
+extension GameRepository {
+    /// ほかの項目は変えずに、イニング別得点だけを入れ直す。
+    func replaceInningScores(gameId: String, home: [Int], away: [Int]) throws {
+        let game = try #require(try game(id: gameId))
+        try updateGame(
+            gameId: gameId, date: game.date, myTeamId: game.myTeamId,
+            awayTeamName: game.awayTeamName, location: game.location, innings: game.innings,
+            homeScore: game.homeScore ?? 0, awayScore: game.awayScore ?? 0,
+            isMyTeamHome: game.isMyTeamHome, inningRuns: (home: home, away: away)
+        )
+    }
+}

@@ -1085,6 +1085,24 @@
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "キャンセル" } }
       }
     },
+    "common.saveFailed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Couldn't save. Check that your device has free storage, then try again." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "保存できませんでした。端末の空き容量を確認して、もう一度お試しください。" } }
+      }
+    },
+    "common.deleteFailed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Couldn't delete. Check that your device has free storage, then try again." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "削除できませんでした。端末の空き容量を確認して、もう一度お試しください。" } }
+      }
+    },
+    "common.loadFailed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Couldn't load your records. Please close the app and open it again." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "記録を読み込めませんでした。アプリを閉じて、もう一度開いてください。" } }
+      }
+    },
     "common.add" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Add" } },

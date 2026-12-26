@@ -89,7 +89,8 @@
 - **Empty**: `ContentUnavailableView` に統一する。単に「データがありません」ではなく、
   次に取るべき行動を示す（`EmptyStateView` の CTA）
 - **Loading**: `ProgressView`
-- **Error**: `alert` か Form の footer にインライン表示する。**無言で握り潰さない**
+- **Error**: `alert` か Form の footer にインライン表示する。**無言で握り潰さない**。
+  画面は閉じず、入力も残す。作りは [ARCHITECTURE.md](ARCHITECTURE.md) の「保存の流れ」
 
 ---
 

@@ -42,12 +42,12 @@ struct AppStorePlateAppearanceTests {
         context.insert(game)
         try context.save()
         let store = AppStore(context: context)
-        store.load()
+        try store.load()
         #expect(store.rowTeamName(for: game) == nil)
 
         context.insert(MyTeam(name: "ウエスト"))
         try context.save()
-        store.load()
+        try store.load()
         #expect(store.rowTeamName(for: game) == "イースト")
     }
 
@@ -59,7 +59,7 @@ struct AppStorePlateAppearanceTests {
         insert(context, gameId: "g1", inning: 7, minutesLater: 2)
         try context.save()
         let store = AppStore(context: context)
-        store.load()
+        try store.load()
 
         #expect(store.lastRecordedInning(gameId: "g1") == 3)
     }
@@ -73,7 +73,7 @@ struct AppStorePlateAppearanceTests {
         insert(context, gameId: "g1", inning: 3, minutesLater: 3)
         try context.save()
         let store = AppStore(context: context)
-        store.load()
+        try store.load()
 
         let ordered = store.plateAppearances(gameId: "g1")
 
@@ -90,13 +90,13 @@ struct AppStorePlateAppearanceTests {
         insert(context, gameId: "g2", inning: 6, minutesLater: 2)
         try context.save()
         let store = AppStore(context: context)
-        store.load()
+        try store.load()
 
         #expect(store.lastRecordedInning(gameId: "g1") == 2)
         #expect(store.lastRecordedInning(gameId: "g3") == nil)
     }
 
-    @Test("打席の保存に失敗したら nil を返し、やり直しても1件だけ保存される")
+    @Test("打席の保存に失敗したら理由を投げ、やり直しても1件だけ保存される")
     func retryAfterFailedSaveStoresOnce() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -107,26 +107,26 @@ struct AppStorePlateAppearanceTests {
         context.insert(game)
         try context.save()
         let store = AppStore(context: context)
-        store.load()
+        try store.load()
 
         // 表が無い状態にして、保存を確実に失敗させる。
         try execute("ALTER TABLE ZPLATEAPPEARANCE RENAME TO HIDDEN", at: url)
-        let failed = addPlateAppearance(to: store, gameId: game.id)
+        let failure = #expect(throws: AppError.self) {
+            try addPlateAppearance(to: store, gameId: game.id)
+        }
         try execute("ALTER TABLE HIDDEN RENAME TO ZPLATEAPPEARANCE", at: url)
 
-        #expect(failed == nil)
-        #expect(store.errorMessage != nil)
+        #expect(failure == .database(String(localized: L10n.saveFailed)))
 
-        let retried = addPlateAppearance(to: store, gameId: game.id)
+        try addPlateAppearance(to: store, gameId: game.id)
 
-        #expect(retried != nil)
         #expect(store.plateAppearances.count == 1)
         let stored = try makeContext(storedAt: url).fetch(FetchDescriptor<PlateAppearance>())
         #expect(stored.count == 1)
     }
 
-    private func addPlateAppearance(to store: AppStore, gameId: String) -> PlateAppearance? {
-        store.addPlateAppearance(
+    private func addPlateAppearance(to store: AppStore, gameId: String) throws {
+        try store.addPlateAppearance(
             gameId: gameId,
             batterName: "田中",
             resultType: .hit,

@@ -7,6 +7,7 @@ struct RootView: View {
     @State private var store: AppStore?
     @State private var settings = AppSettings()
     @State private var isInitialized = false
+    @State private var alertMessage: LocalizedStringResource?
 
     var body: some View {
         ZStack {
@@ -22,13 +23,14 @@ struct RootView: View {
         .environment(settings)
         .environment(\.locale, settings.language.locale ?? .autoupdatingCurrent)
         .preferredColorScheme(settings.theme.colorScheme)
+        .messageAlert($alertMessage)
         .task {
             if store == nil {
                 if DemoDataSeeder.isRequested {
                     try? DemoDataSeeder.seed(context: modelContext)
                 }
                 let store = AppStore(context: modelContext)
-                store.load()
+                alertMessage = failureMessage { try store.load() }
                 self.store = store
             }
             // アプリ名を読める長さだけ見せる。

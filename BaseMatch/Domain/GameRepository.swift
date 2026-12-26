@@ -39,14 +39,16 @@ struct GameRepository {
         innings: Int? = nil,
         homeScore: Int = 0,
         awayScore: Int = 0,
-        isMyTeamHome: Bool = true
+        isMyTeamHome: Bool = true,
+        inningRuns: (home: [Int], away: [Int])? = nil
     ) throws -> Game {
         try validateGame(
             myTeamId: myTeamId,
             awayTeamName: awayTeamName,
             innings: innings,
             homeScore: homeScore,
-            awayScore: awayScore
+            awayScore: awayScore,
+            inningRuns: inningRuns
         )
 
         if let created = try game(id: id) { return created }
@@ -62,7 +64,10 @@ struct GameRepository {
             innings: innings,
             isMyTeamHome: isMyTeamHome
         )
-        try context.saveOrRollback { context.insert(game) }
+        try context.saveOrRollback {
+            context.insert(game)
+            if let inningRuns { try replaceInningScoresWithoutSaving(inningRuns, of: game) }
+        }
         return game
     }
 
@@ -76,14 +81,16 @@ struct GameRepository {
         innings: Int? = nil,
         homeScore: Int,
         awayScore: Int,
-        isMyTeamHome: Bool
+        isMyTeamHome: Bool,
+        inningRuns: (home: [Int], away: [Int])? = nil
     ) throws -> Game {
         try validateGame(
             myTeamId: myTeamId,
             awayTeamName: awayTeamName,
             innings: innings,
             homeScore: homeScore,
-            awayScore: awayScore
+            awayScore: awayScore,
+            inningRuns: inningRuns
         )
 
         guard let game = try game(id: gameId) else {
@@ -99,6 +106,7 @@ struct GameRepository {
             game.homeScore = homeScore
             game.awayScore = awayScore
             game.isMyTeamHome = isMyTeamHome
+            if let inningRuns { try replaceInningScoresWithoutSaving(inningRuns, of: game) }
         }
         return game
     }
@@ -183,34 +191,26 @@ struct GameRepository {
         return try context.fetch(descriptor)
     }
 
-    /// イニング別得点を丸ごと入れ替え、合計スコアも同時に更新する。
     /// 差分更新にすると入力欄の増減と噛み合わず状態が崩れるため、都度消して入れ直す。
-    func replaceInningScores(gameId: String, home: [Int], away: [Int]) throws {
-        guard home.allSatisfy({ $0 >= 0 }), away.allSatisfy({ $0 >= 0 }) else {
-            throw AppError.validation("0以上の点数を入力してください")
-        }
-        guard let game = try game(id: gameId) else {
-            throw AppError.notFound("試合が見つかりません")
-        }
+    /// 保存は呼び出し側が `saveOrRollback` で試合とまとめて行う。
+    private func replaceInningScoresWithoutSaving(
+        _ inningRuns: (home: [Int], away: [Int]),
+        of game: Game
+    ) throws {
+        let gameId = game.id
+        try context.deleteOnSave(InningScore.self, where: #Predicate { $0.gameId == gameId })
 
-        try context.saveOrRollback {
-            try context.deleteOnSave(InningScore.self, where: #Predicate { $0.gameId == gameId })
-
-            for (index, runs) in home.enumerated() {
+        for (runsByInning, isHome) in [(inningRuns.home, true), (inningRuns.away, false)] {
+            for (index, runs) in runsByInning.enumerated() {
                 context.insert(
-                    InningScore(gameId: gameId, inning: index + 1, isHome: true, runs: runs)
+                    InningScore(gameId: gameId, inning: index + 1, isHome: isHome, runs: runs)
                 )
             }
-            for (index, runs) in away.enumerated() {
-                context.insert(
-                    InningScore(gameId: gameId, inning: index + 1, isHome: false, runs: runs)
-                )
-            }
-
-            // 合計は必ずイニング別から導く。二重管理を避けるため手入力は受け付けない。
-            game.homeScore = home.reduce(0, +)
-            game.awayScore = away.reduce(0, +)
         }
+
+        // 合計は必ずイニング別から導く。二重管理を避けるため手入力は受け付けない。
+        game.homeScore = inningRuns.home.reduce(0, +)
+        game.awayScore = inningRuns.away.reduce(0, +)
     }
 
     func updatePlateAppearance(
@@ -349,7 +349,8 @@ struct GameRepository {
         awayTeamName: String,
         innings: Int?,
         homeScore: Int,
-        awayScore: Int
+        awayScore: Int,
+        inningRuns: (home: [Int], away: [Int])?
     ) throws {
         guard !myTeamId.trimmed.isEmpty else {
             throw AppError.validation("自チームを選択してください")
@@ -360,7 +361,8 @@ struct GameRepository {
         if let innings, innings <= 0 {
             throw AppError.validation("イニング数は1以上で入力してください")
         }
-        guard homeScore >= 0, awayScore >= 0 else {
+        let runs = [homeScore, awayScore] + (inningRuns.map { $0.home + $0.away } ?? [])
+        guard runs.allSatisfy({ $0 >= 0 }) else {
             throw AppError.validation("0以上の点数を入力してください")
         }
     }

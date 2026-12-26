@@ -143,6 +143,23 @@ extension Binding {
     }
 }
 
+/// 操作に失敗したら、画面に出す理由を返す。成功なら nil なので、代入すれば前の失敗の文言も消える。
+func failureMessage(of operation: () throws -> Void) -> LocalizedStringResource? {
+    do {
+        try operation()
+        return nil
+    } catch {
+        return LocalizedStringResource(stringLiteral: error.localizedDescription)
+    }
+}
+
+extension View {
+    /// 入力の誤りや操作の失敗を伝え、画面と入力はそのまま残す。
+    func messageAlert(_ message: Binding<LocalizedStringResource?>) -> some View {
+        alert(message.wrappedValue ?? "", isPresented: .isPresent(message)) {}
+    }
+}
+
 /// 下のツールバーで、副ボタンを左端・主ボタンを右端に分ける隙間。
 @ToolbarContentBuilder
 var bottomBarSpacer: some ToolbarContent {
