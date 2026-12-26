@@ -116,7 +116,7 @@ struct AppStorePlateAppearanceTests {
         }
         try execute("ALTER TABLE HIDDEN RENAME TO ZPLATEAPPEARANCE", at: url)
 
-        #expect(failure == .database(String(localized: L10n.saveFailed)))
+        #expect(failure == .database(L10n.saveFailed))
 
         try addPlateAppearance(to: store, gameId: game.id)
 

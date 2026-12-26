@@ -257,7 +257,7 @@ struct SaveFailureTests {
         let reason = operation.isDeletion ? L10n.deleteFailed : L10n.saveFailed
 
         try fixture.block(operation.blockedTable)
-        #expect(throws: AppError.database(String(localized: reason))) { try operation.run(store) }
+        #expect(throws: AppError.database(reason)) { try operation.run(store) }
         #expect(try fixture.storedSnapshot() == before)
 
         try fixture.unblock(operation.blockedTable)
@@ -273,7 +273,7 @@ struct SaveFailureTests {
 
         try fixture.hide("ZGAME")
 
-        #expect(throws: AppError.database(String(localized: L10n.loadFailed))) { try store.load() }
+        #expect(throws: AppError.database(L10n.loadFailed)) { try store.load() }
         #expect(!store.isLoaded)
     }
 
@@ -285,7 +285,7 @@ struct SaveFailureTests {
         try store.load()
 
         try fixture.block("ZMYTEAM")
-        #expect(throws: AppError.database(String(localized: L10n.deleteFailed))) {
+        #expect(throws: AppError.database(L10n.deleteFailed)) {
             try store.deleteMyTeam(id: "team")
         }
 
@@ -333,7 +333,7 @@ struct SaveFailureTests {
         let before = try fixture.storedSnapshot()
 
         try fixture.block(blockedTable)
-        #expect(throws: AppError.database(String(localized: L10n.saveFailed))) {
+        #expect(throws: AppError.database(L10n.saveFailed)) {
             try createGame(in: store)
         }
         #expect(store.games.count == 3)
@@ -378,7 +378,7 @@ struct SaveFailureTests {
         try store.load()
 
         try fixture.block("ZGAME")
-        #expect(throws: AppError.database(String(localized: L10n.deleteFailed))) {
+        #expect(throws: AppError.database(L10n.deleteFailed)) {
             try store.deleteGame(id: "game1")
         }
         #expect(store.game(id: "game1")?.awayTeamName == "相手1")
@@ -416,7 +416,7 @@ struct SaveFailureTests {
         let store = AppStore(context: fixture.context)
         try store.load()
 
-        #expect(throws: AppError.validation("同じ名前の選手が登録されています")) {
+        #expect(throws: AppError.validation(L10n.playerNameDuplicated)) {
             try store.createPlayer(name: "田中", myTeamId: "team")
         }
     }

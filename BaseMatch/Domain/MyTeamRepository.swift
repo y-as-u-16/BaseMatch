@@ -32,7 +32,7 @@ struct MyTeamRepository {
         isDefault: Bool = false
     ) throws -> MyTeam {
         guard !name.trimmed.isEmpty else {
-            throw AppError.validation("チーム名を入力してください")
+            throw AppError.validation(L10n.myTeamNameRequired)
         }
 
         let activeTeams = try myTeams()
@@ -57,7 +57,7 @@ struct MyTeamRepository {
     func setDefaultMyTeam(id: String) throws {
         let activeTeams = try myTeams()
         guard let target = activeTeams.first(where: { $0.id == id }) else {
-            throw AppError.validation("チームが見つかりません")
+            throw AppError.validation(L10n.myTeamNotFound)
         }
 
         try context.saveOrRollback {
@@ -70,10 +70,10 @@ struct MyTeamRepository {
     func renameMyTeam(id: String, name: String) throws {
         let trimmed = name.trimmed
         guard !trimmed.isEmpty else {
-            throw AppError.validation("チーム名を入力してください")
+            throw AppError.validation(L10n.myTeamNameRequired)
         }
         guard let team = try myTeams().first(where: { $0.id == id }) else {
-            throw AppError.notFound("チームが見つかりません")
+            throw AppError.notFound(L10n.myTeamNotFound)
         }
 
         try context.saveOrRollback {

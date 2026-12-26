@@ -172,7 +172,7 @@ struct CreateGameView: View {
                 Picker(L10n.myTeamSelectLabel, selection: myTeamSelection) {
                     ForEach(store.myTeams) { team in
                         Text(team.isDefault
-                            ? "\(team.name)（\(String(localized: L10n.defaultMyTeamBadge))）"
+                            ? String(localized: L10n.defaultMyTeamName(team.name))
                             : team.name)
                             .tag(team.id as String?)
                     }

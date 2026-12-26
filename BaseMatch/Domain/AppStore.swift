@@ -421,7 +421,7 @@ final class AppStore {
             // 選手名などの入力が端末のログに出ないよう、種類と番号だけを残す。
             let cause = error as NSError
             Self.logger.error("\(cause.domain, privacy: .public) \(cause.code, privacy: .public)")
-            throw AppError.database(String(localized: failureText))
+            throw AppError.database(failureText)
         }
     }
 }

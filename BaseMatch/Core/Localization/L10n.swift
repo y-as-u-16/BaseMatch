@@ -66,6 +66,8 @@ enum L10n {
     static var addPlayerButton: LocalizedStringResource { t("player.addButton") }
     static var addPlayerTitle: LocalizedStringResource { t("player.addTitle") }
     static var playerNameLabel: LocalizedStringResource { t("player.nameLabel") }
+    static var playerNameDuplicated: LocalizedStringResource { t("player.validation.nameDuplicated") }
+    static var playerNotFound: LocalizedStringResource { t("player.notFound") }
     static var playerEmptyHint: LocalizedStringResource { t("player.empty") }
     static var deletePlayerTitle: LocalizedStringResource { t("player.deleteTitle") }
     static var deletePlayerMessage: LocalizedStringResource { t("player.deleteMessage") }
@@ -88,6 +90,7 @@ enum L10n {
     static var awayTeamNameRequired: LocalizedStringResource { t("game.validation.awayTeamNameRequired") }
     static var scoreRequired: LocalizedStringResource { t("game.validation.scoreRequired") }
     static var scoreMustBeNonNegative: LocalizedStringResource { t("game.validation.scoreNonNegative") }
+    static var inningsCountMustBePositive: LocalizedStringResource { t("game.validation.inningsCountPositive") }
     static var locationOptionalLabel: LocalizedStringResource { t("game.field.locationOptional") }
     static var inningsCountLabel: LocalizedStringResource { t("game.field.inningsCount") }
     static var inningScoresLabel: LocalizedStringResource { t("game.field.inningScores") }
@@ -120,6 +123,7 @@ enum L10n {
     // Game detail
     static var gameDetailTitle: LocalizedStringResource { t("game.detail.title") }
     static var gameNotFound: LocalizedStringResource { t("game.notFound") }
+    static var gameNotSpecified: LocalizedStringResource { t("game.validation.gameRequired") }
     static var addPlateAppearanceButton: LocalizedStringResource { t("game.detail.addPlateAppearance") }
     static var addPitchingButton: LocalizedStringResource { t("game.detail.addPitching") }
     static var emptyPlateAppearances: LocalizedStringResource { t("game.detail.emptyPlateAppearances") }
@@ -143,6 +147,9 @@ enum L10n {
     // Plate appearance input
     static var plateAppearanceInputTitle: LocalizedStringResource { t("pa.input.title") }
     static var playerNameRequired: LocalizedStringResource { t("validation.playerNameRequired") }
+    static var inningMustBePositive: LocalizedStringResource { t("pa.validation.inningPositive") }
+    static var rbiMustBeNonNegative: LocalizedStringResource { t("pa.validation.rbiNonNegative") }
+    static var plateAppearanceNotFound: LocalizedStringResource { t("plateAppearance.notFound") }
     static var batterNameLabel: LocalizedStringResource { t("pa.field.batterName") }
     static var inningLabel: LocalizedStringResource { t("pa.field.inning") }
     static var rbiLabel: LocalizedStringResource { t("pa.field.rbi") }
@@ -166,6 +173,9 @@ enum L10n {
     static var strikeoutsLabel: LocalizedStringResource { t("pitching.field.strikeouts") }
     static var homeRunsAllowedLabel: LocalizedStringResource { t("pitching.field.homeRunsAllowed") }
     static var pitchingInningsLabel: LocalizedStringResource { t("pitching.field.innings") }
+    static var outsPitchedRequired: LocalizedStringResource { t("pitching.validation.outsRequired") }
+    static var valueMustBeNonNegative: LocalizedStringResource { t("pitching.validation.valueNonNegative") }
+    static var pitchingAppearanceNotFound: LocalizedStringResource { t("pitching.notFound") }
 
     // Stats
     static var statsTitle: LocalizedStringResource { t("stats.title") }
@@ -194,6 +204,7 @@ enum L10n {
     static var addMyTeamTitle: LocalizedStringResource { t("myTeam.addTitle") }
     static var myTeamNameLabel: LocalizedStringResource { t("myTeam.field.name") }
     static var myTeamNameRequired: LocalizedStringResource { t("myTeam.validation.nameRequired") }
+    static var myTeamNotFound: LocalizedStringResource { t("myTeam.notFound") }
     static var myTeamSelectLabel: LocalizedStringResource { t("myTeam.selectLabel") }
     static var selectMyTeamRequired: LocalizedStringResource { t("myTeam.validation.selectRequired") }
     static var noMyTeamsForGameTitle: LocalizedStringResource { t("myTeam.empty.title") }
@@ -229,6 +240,7 @@ enum L10n {
     static var defaultPlayerBadge: LocalizedStringResource { t("player.defaultBadge") }
 
     static var defaultMyTeamBadge: LocalizedStringResource { t("myTeam.defaultBadge") }
+    static func defaultMyTeamName(_ name: String) -> LocalizedStringResource { t("myTeam.defaultName \(name)") }
     static var setDefaultMyTeamHint: LocalizedStringResource { t("myTeam.setDefaultHint") }
     static var setDefaultMyTeamAccessibility: LocalizedStringResource { t("myTeam.setDefaultAccessibility") }
     static var myTeamCreatedMessage: LocalizedStringResource { t("myTeam.createdMessage") }

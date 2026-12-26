@@ -94,7 +94,7 @@ struct GameRepository {
         )
 
         guard let game = try game(id: gameId) else {
-            throw AppError.notFound("試合が見つかりません")
+            throw AppError.notFound(L10n.gameNotFound)
         }
 
         try context.saveOrRollback {
@@ -121,11 +121,11 @@ struct GameRepository {
         rbi: Int? = nil
     ) throws -> PlateAppearance {
         guard !gameId.trimmed.isEmpty else {
-            throw AppError.validation("試合が指定されていません")
+            throw AppError.validation(L10n.gameNotSpecified)
         }
         try validatePlateAppearance(batterName: batterName, inning: inning, rbi: rbi)
         guard try game(id: gameId) != nil else {
-            throw AppError.notFound("試合が見つかりません")
+            throw AppError.notFound(L10n.gameNotFound)
         }
 
         let appearance = PlateAppearance(
@@ -153,7 +153,7 @@ struct GameRepository {
         homeRunsAllowed: Int
     ) throws -> PitchingAppearance {
         guard !gameId.trimmed.isEmpty else {
-            throw AppError.validation("試合が指定されていません")
+            throw AppError.validation(L10n.gameNotSpecified)
         }
         try validatePitchingAppearance(
             pitcherName: pitcherName, outsPitched: outsPitched, runs: runs,
@@ -161,7 +161,7 @@ struct GameRepository {
             strikeouts: strikeouts, homeRunsAllowed: homeRunsAllowed
         )
         guard try game(id: gameId) != nil else {
-            throw AppError.notFound("試合が見つかりません")
+            throw AppError.notFound(L10n.gameNotFound)
         }
 
         let appearance = PitchingAppearance(
@@ -226,7 +226,7 @@ struct GameRepository {
         var descriptor = FetchDescriptor<PlateAppearance>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1
         guard let record = try context.fetch(descriptor).first else {
-            throw AppError.notFound("打席記録が見つかりません")
+            throw AppError.notFound(L10n.plateAppearanceNotFound)
         }
 
         try context.saveOrRollback {
@@ -263,7 +263,7 @@ struct GameRepository {
         var descriptor = FetchDescriptor<PitchingAppearance>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1
         guard let record = try context.fetch(descriptor).first else {
-            throw AppError.notFound("投球記録が見つかりません")
+            throw AppError.notFound(L10n.pitchingAppearanceNotFound)
         }
 
         try context.saveOrRollback {
@@ -312,13 +312,13 @@ struct GameRepository {
         rbi: Int?
     ) throws {
         guard !batterName.trimmed.isEmpty else {
-            throw AppError.validation("選手名を入力してください")
+            throw AppError.validation(L10n.playerNameRequired)
         }
         if let inning, inning <= 0 {
-            throw AppError.validation("イニングは1以上で入力してください")
+            throw AppError.validation(L10n.inningMustBePositive)
         }
         if let rbi, rbi < 0 {
-            throw AppError.validation("打点は0以上で入力してください")
+            throw AppError.validation(L10n.rbiMustBeNonNegative)
         }
     }
 
@@ -333,14 +333,14 @@ struct GameRepository {
         homeRunsAllowed: Int
     ) throws {
         guard !pitcherName.trimmed.isEmpty else {
-            throw AppError.validation("選手名を入力してください")
+            throw AppError.validation(L10n.playerNameRequired)
         }
         guard outsPitched > 0 else {
-            throw AppError.validation("投球回は1アウト以上で入力してください")
+            throw AppError.validation(L10n.outsPitchedRequired)
         }
         for value in [runs, earnedRuns, hitsAllowed, walks, strikeouts, homeRunsAllowed]
         where value < 0 {
-            throw AppError.validation("0以上の値を入力してください")
+            throw AppError.validation(L10n.valueMustBeNonNegative)
         }
     }
 
@@ -353,17 +353,17 @@ struct GameRepository {
         inningRuns: (home: [Int], away: [Int])?
     ) throws {
         guard !myTeamId.trimmed.isEmpty else {
-            throw AppError.validation("自チームを選択してください")
+            throw AppError.validation(L10n.selectMyTeamRequired)
         }
         guard !awayTeamName.trimmed.isEmpty else {
-            throw AppError.validation("相手チーム名を入力してください")
+            throw AppError.validation(L10n.awayTeamNameRequired)
         }
         if let innings, innings <= 0 {
-            throw AppError.validation("イニング数は1以上で入力してください")
+            throw AppError.validation(L10n.inningsCountMustBePositive)
         }
         let runs = [homeScore, awayScore] + (inningRuns.map { $0.home + $0.away } ?? [])
         guard runs.allSatisfy({ $0 >= 0 }) else {
-            throw AppError.validation("0以上の点数を入力してください")
+            throw AppError.validation(L10n.scoreMustBeNonNegative)
         }
     }
 }
