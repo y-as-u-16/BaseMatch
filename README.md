@@ -38,7 +38,7 @@ xcodebuild test -project BaseMatch.xcodeproj -scheme BaseMatch \
 
 - **CI**: PR ごとにビルドとテスト。文書だけの変更ならテストを飛ばして合格にする（`.github/workflows/ci-main.yml`）
 - **Guards**: 機密情報の混入と依存方向を検査（`.github/workflows/guards.yml`）
-- **CD**: main への push で TestFlight へ配信（`.github/workflows/cd-testflight.yml`）
+- **CD**: TestFlight へ配信。main にマージしても動かないので、配信するときだけ `gh workflow run cd-testflight.yml --ref main` を実行する（`.github/workflows/cd-testflight.yml`）
 
 証明書は fastlane match で管理する。
 
