@@ -3,3 +3,5 @@ To keep BaseMatch free, banner ads now appear on the Home, Games, Stats, and Set
 Our privacy policy has changed with this update. Google collects information such as device identifiers to show ads. Your game and player records are still stored only on your device and are never used for ads.
 
 After you record your first game, you will be asked for permission related to ads. Every feature works even if you decline.
+
+The app now tells you when something could not be saved or deleted.
