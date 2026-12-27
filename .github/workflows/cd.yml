@@ -1,8 +1,11 @@
-name: CD (TestFlight)
+name: CD
 
 # main に入るたびに配信すると TestFlight のビルドが増えるため、手動でだけ動かす。
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 # 配信が二重に走るとビルド番号が衝突するため、同時実行させない。
 # アップロード途中でキャンセルすると TestFlight に中途半端な状態が残るので、
