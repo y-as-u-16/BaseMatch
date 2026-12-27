@@ -25,18 +25,19 @@ jobs:
           # PR のチェックアウトはマージコミットなので、1つ前がマージ先になる。
           fetch-depth: 2
 
+      # 終了コード 0 は「文書以外に変更なし」。エラーも含め、それ以外はテストする。
       - name: 文書だけの変更かを判定
         id: detect
         run: |
           code=true
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            files=$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD)
-            echo "$files"
-            if ! grep -qvE '^([^/]+\.md|docs/.*|LICENSE)$' <<< "$files"; then
+            git diff --stat --no-renames HEAD^1 HEAD
+            if git diff --quiet --no-renames HEAD^1 HEAD -- . \
+              ':(exclude,glob)*.md' ':(exclude,glob)docs/**' ':(exclude,glob)LICENSE'; then
               code=false
             fi
           fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
 
   test:
     name: Build & Test
