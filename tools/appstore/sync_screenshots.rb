@@ -2,9 +2,11 @@
 #
 # fastlane の deliver は使わない。overwrite_screenshots がアップロード直後に
 # 「反映されていない」と誤判定してリトライし、毎回二重に登録してしまうため。
-# ここでは削除 → 反映待ち → アップロード → 検証を順番に行う。
+# ここでは手元の確認 → 削除 → 反映待ち → アップロード → 検証を順番に行う。
 #
-#   bundle exec ruby tools/appstore/sync_screenshots.rb
+#   bundle exec ruby tools/appstore/sync_screenshots.rb          # 置き換える
+#   bundle exec ruby tools/appstore/sync_screenshots.rb --check  # 手元の確認だけ
+require 'digest/md5'
 require 'spaceship'
 
 APP_IDENTIFIER = 'com.basematch.app'.freeze
@@ -13,8 +15,44 @@ DISPLAY_TYPE = 'APP_IPHONE_67'.freeze
 # ディレクトリ名と ASC のロケール名の対応。
 LOCALE_DIRS = { 'ja' => 'ja', 'en-US' => 'en-US' }.freeze
 
+# compose-screenshots.swift の出力の大きさ。透過のある画像は ASC に拒否される。
+IMAGE_SIZE = [1320, 2868].freeze
+MAX_IMAGES = 10
+PNG_SIGNATURE = "\x89PNG\r\n\x1A\n".b.freeze
+PNG_COLOR_TYPES_WITH_ALPHA = [4, 6].freeze
+
 def screenshots_dir(locale)
-  File.expand_path("../../fastlane/screenshots/#{locale}", __dir__)
+  File.expand_path("../../fastlane/screenshots/#{LOCALE_DIRS.fetch(locale)}", __dir__)
+end
+
+def local_files(locale)
+  Dir.glob(File.join(screenshots_dir(locale), '*.png')).sort
+end
+
+def image_problem(path)
+  header = File.binread(path, 26).to_s
+  return 'PNG として読めません' unless header.bytesize == 26 && header.start_with?(PNG_SIGNATURE)
+
+  width, height, _depth, color_type = header.byteslice(16, 10).unpack('NNCC')
+  return "大きさが #{width}x#{height} です（#{IMAGE_SIZE.join('x')} が必要）" unless [width, height] == IMAGE_SIZE
+
+  '透過があります' if PNG_COLOR_TYPES_WITH_ALPHA.include?(color_type)
+end
+
+# 削除したあとに画像の不備で止まると、ストアの画像が無くなる。通信する前に全部確かめる。
+def check_local_files!
+  problems = LOCALE_DIRS.keys.flat_map do |locale|
+    files = local_files(locale)
+    puts "  [#{locale}] #{files.size}枚"
+    next ["#{screenshots_dir(locale)} に PNG がありません。"] if files.empty?
+
+    too_many = files.size > MAX_IMAGES ? ["[#{locale}] #{files.size}枚あります（#{MAX_IMAGES}枚まで）。"] : []
+    too_many + files.filter_map do |path|
+      problem = image_problem(path)
+      "[#{locale}] #{File.basename(path)}: #{problem}" if problem
+    end
+  end
+  abort("手元の画像に問題があるため、何も送らずに止めました。\n#{problems.join("\n")}") unless problems.empty?
 end
 
 def connect!
@@ -29,6 +67,12 @@ def edit_version
   app = Spaceship::ConnectAPI::App.find(APP_IDENTIFIER)
   app.get_edit_app_store_version(platform: 'IOS') ||
     abort('編集可能なバージョンがありません。ASC でバージョンを作成してください。')
+end
+
+# 言語が ASC に無いと、その言語だけ黙って飛ばされる。消す前に確かめる。
+def check_locales!(version)
+  missing = LOCALE_DIRS.keys - version.get_app_store_version_localizations.map(&:locale)
+  abort("ASC に言語がありません: #{missing.join(', ')}。ASC で追加してください。") unless missing.empty?
 end
 
 def each_set(version)
@@ -69,15 +113,11 @@ end
 
 def upload_all(version)
   each_set(version) do |loc, set|
-    dir = screenshots_dir(loc.locale)
-    files = Dir.glob(File.join(dir, '*.png')).sort
-    abort("#{dir} に PNG がありません。") if files.empty?
-
     set ||= loc.create_app_screenshot_set(attributes: {
       screenshotDisplayType: DISPLAY_TYPE
     })
 
-    files.each do |path|
+    local_files(loc.locale).each do |path|
       print "  [#{loc.locale}] #{File.basename(path)} ... "
       set.upload_screenshot(path: path, wait_for_processing: true)
       puts 'OK'
@@ -85,22 +125,35 @@ def upload_all(version)
   end
 end
 
-def report(version)
-  ok = true
-  each_set(edit_version) do |loc, set|
-    shots = set.nil? ? [] : set.app_screenshots
-    names = shots.map(&:file_name)
-    dupes = names.tally.select { |_, c| c > 1 }
-    status = dupes.empty? ? '' : "  ← 重複: #{dupes.keys.join(', ')}"
-    ok = false unless dupes.empty?
-    puts "  [#{loc.locale}] #{shots.size}枚#{status}"
+# 送った直後は一覧に反映されていないことがあるため、一致するまで待つ。
+def verify_uploaded(timeout: 120)
+  deadline = Time.now + timeout
+  loop do
+    mismatches = []
+    each_set(edit_version) do |loc, set|
+      remote = (set.nil? ? [] : set.app_screenshots).map { |s| [s.file_name, s.source_file_checksum] }
+      local = local_files(loc.locale).map { |path| [File.basename(path), Digest::MD5.file(path).hexdigest] }
+      mismatches << "  [#{loc.locale}] 手元: #{local.map(&:first).join(', ')} / ASC: #{remote.map(&:first).join(', ')}" if remote != local
+    end
+    return if mismatches.empty?
+
+    abort("\nASC の画像が手元と一致しません。もう一度実行してください。\n#{mismatches.join("\n")}") if Time.now > deadline
+
+    sleep 5
   end
-  ok
 end
+
+# GitHub Actions のログで、進み具合とエラーの順番が入れ替わらないようにする。
+$stdout.sync = true
+
+puts '0. 手元の画像を確認'
+check_local_files!
+exit if ARGV.include?('--check')
 
 connect!
 version = edit_version
 puts "バージョン: #{version.version_string} (#{version.app_store_state})"
+check_locales!(version)
 
 puts "\n1. 既存のスクリーンショットを削除"
 delete_all(version)
@@ -113,8 +166,5 @@ puts "\n3. アップロード"
 upload_all(edit_version)
 
 puts "\n4. 検証"
-if report(version)
-  puts "\n完了しました。"
-else
-  abort("\n重複が残っています。もう一度実行してください。")
-end
+verify_uploaded
+puts "\n完了しました。枚数・並び順・中身が手元と一致しています。"

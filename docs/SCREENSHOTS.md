@@ -55,49 +55,82 @@ swift tools/appstore/compose-screenshots.swift <srcDir> <outDir> <ja|en>
 画面は、時計・下のメニュー・途中で切れる行が入らない位置で切り取っている。
 アプリの画面や撮影する機種を変えたら、スクリプトの `Crop` の数字も見直し、できた画像を1枚ずつ開いて確かめる。
 
-## 3. App Store Connect へ登録する
+## 3. 画像をコミットする
 
-### 認証情報
+合成した画像を `fastlane/screenshots/` の `ja/`（日本語）と `en-US/`（英語）へ写し、PR で `main` に入れる。
+フォルダにある PNG が、名前の順にすべて登録される。
+前の画像はファイル名が違うと残るので、置き換える前に消しておく。
+
+1回で約4MB が履歴に残り続ける。試し撮りはコミットせず、登録する画像だけを入れる。
+
+## 4. App Store Connect へ登録する
+
+送り先は、App Store Connect で**編集できる版**（「提出準備中」など）。公開中の版の表示は変わらない。
+編集できる版が無いときは、先に App Store Connect で新しいバージョンを作る。
+
+### GitHub から送る（ふだんはこちら）
+
+スマホのブラウザからでもできる。鍵は GitHub Secrets のもの（TestFlight の配信と同じ）を使う。
+
+1. リポジトリの **Actions** → 左の **Store Upload** → **Run workflow**
+2. ブランチは `main` のまま、「送るもの」を選ぶ（`main` 以外では何も送らずに終わる）
+3. 緑になったら、App Store Connect で画像と説明文を確かめる
+
+| 送るもの | 中身 | lane |
+|---|---|---|
+| 画像だけ | `fastlane/screenshots/` | `upload_screenshots_only` |
+| 文章だけ | `fastlane/metadata/` | `upload_text_only` |
+| 両方 | 文章、画像の順 | `upload_metadata` |
+
+審査への提出・価格の変更・ビルドの差し替えはしない。送ったあと、App Store Connect の画面で行う。
+
+**説明文には広告オフのサブスクの案内が入っている。商品の登録（#66）が済むまで、「文章だけ」と「両方」は使わない。**
+
+### 手元の Mac から送る
 
 ```bash
 export APP_STORE_CONNECT_KEY_ID="..."
 export APP_STORE_CONNECT_ISSUER_ID="..."
 export APP_STORE_CONNECT_API_KEY="$(cat /path/to/AuthKey_XXXX.p8)"
+export FASTLANE_TEAM_ID="..."
+
+bundle exec fastlane upload_screenshots_only   # 画像だけ
+bundle exec fastlane upload_text_only          # 文章だけ
+bundle exec fastlane upload_metadata           # 両方
 ```
 
-### 掲載テキスト
+画像の枚数・大きさ・透過だけを確かめるときは、鍵が無くても動く。
 
 ```bash
-bundle exec fastlane upload_text_only
+bundle exec ruby tools/appstore/sync_screenshots.rb --check
 ```
 
-### スクリーンショット
+### 失敗したとき
 
-```bash
-bundle exec ruby tools/appstore/sync_screenshots.rb
-```
+- **やり直しは「Re-run jobs」ではなく「Run workflow」から。** Re-run は、その実行をしたときの古い画像と文章を送る
+- **「何も送らずに止めました」**: 画像が無い・大きさが違うなど。ストア側は変わっていない。画像を直して `main` に入れ、もう一度実行する
+- **画像の途中で止まった**: 編集中の版の画像が減っていることがある。同じものをもう一度実行すれば、消してから全部入れ直す
 
-**fastlane の `deliver` は使わないこと。** `overwrite_screenshots` は削除直後に
-アップロードを始めるため、ASC 側の反映が間に合わず「アップロードされていない」と
-誤判定してリトライし、毎回二重に登録される。`sync_screenshots` オプションも beta
-実装で、既存分があると `Retried uploading screenshots 0` のまま失敗する。
+### 仕組みで気をつけること
 
-`tools/appstore/sync_screenshots.rb` は削除 → 0枚になるまで待機 →
-アップロード → 検証を順に行うため、この問題が起きない。
-
-合成した画像を `fastlane/screenshots/` の `ja/`（日本語）と `en-US/`（英語）へ写してから実行する。
-フォルダにある PNG が、名前の順にすべて登録される。
-前の画像はファイル名が違うと残るので、置き換える前に消しておく。
+- **画像の送信に fastlane の `deliver` は使わない。** `overwrite_screenshots` は削除直後に
+  アップロードを始めるため、ASC 側の反映が間に合わず「アップロードされていない」と
+  誤判定してリトライし、毎回二重に登録される。`sync_screenshots` オプションも beta
+  実装で、既存分があると `Retried uploading screenshots 0` のまま失敗する。
+  `tools/appstore/sync_screenshots.rb` は、手元の確認 → 削除 → 0枚になるまで待機 →
+  アップロード → 手元との照合を順に行うため、この問題が起きない
+- **審査担当者向けの連絡先は、GitHub から送っても消えない。** `fastlane/metadata/review_information/` が
+  無いと、`deliver` は連絡先の更新ごと飛ばす（fastlane 2.238.0 のソースで確認）
+- **審査用の添付ファイルは、文章を送ると消える。** `deliver` は指定が無いと、登録済みの添付を削除する。
+  添付を使うときは、文章を送ったあとに ASC の画面で付ける
 
 ## 素材の置き場所
 
 | 対象 | 場所 | git |
 |---|---|---|
 | 掲載テキスト | `fastlane/metadata/` | 追跡する |
-| スクリーンショット | `fastlane/screenshots/` | 除外（約10MB） |
+| スクリーンショット | `fastlane/screenshots/` | 追跡する（1回の差し替えで約4MB） |
 | 審査担当者向け連絡先 | `fastlane/metadata/review_information/` | 除外（個人情報） |
-
-スクショのマスターは `~/dev/personal/screen_shot/BaseMatch/` にも置いてある。
 
 ## ASC の画面でしか設定できないもの
 

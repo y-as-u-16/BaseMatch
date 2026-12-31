@@ -1,8 +1,6 @@
 # 掲載情報のアップロード設定。deliver（upload_to_app_store）が読む。
-# テキストは fastlane/metadata/、スクショは fastlane/screenshots/ から読む。
-#
-# スクショ（8枚で約10MB）は .gitignore で除外している。作り直すたびに
-# 履歴へ丸ごと積まれてリポジトリが膨らむため。手元にだけ置く。
+# 送るのは fastlane/metadata/ のテキストだけ。スクショは
+# tools/appstore/sync_screenshots.rb が送る（理由はそのファイルの冒頭）。
 app_identifier("com.basematch.app")
 
 # 価格・配信国・年齢制限は App Store Connect 側の設定を正とする。
@@ -10,12 +8,8 @@ app_identifier("com.basematch.app")
 submit_for_review(false)
 automatic_release(true)
 
-# 既存のスクショを消してから入れ直す。差分アップロードだと
-# 古い枚数が残って並び順が崩れる。
-#
-# sync_screenshots は使わない。beta 実装で、既存分があると
-# 「Retried uploading screenshots 0」でリトライせず失敗する。
-overwrite_screenshots(true)
+# 誤って deliver を直接実行しても、画像を二重に登録しない。
+skip_screenshots(true)
 
 # 実行のたびに確認プロンプトが出ると止まるため無効にする。
 force(true)

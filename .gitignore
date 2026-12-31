@@ -12,7 +12,6 @@ xcuserdata/
 # fastlane
 fastlane/report.xml
 fastlane/Preview.html
-fastlane/screenshots/**/*.png
 fastlane/test_output
 
 # 審査担当者向けの連絡先（氏名・電話番号・メール）。

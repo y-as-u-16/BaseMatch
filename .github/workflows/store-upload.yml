@@ -1,0 +1,62 @@
+name: Store Upload
+
+# ストアの掲載画像と説明文だけを送る。審査への提出・価格・ビルドには触らない。
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 送るもの
+        type: choice
+        required: true
+        # 最初の項目が既定になる。説明文は商品登録などと順番を合わせる必要があるため、既定にしない。
+        options:
+          - 画像だけ
+          - 文章だけ
+          - 両方
+
+permissions:
+  contents: read
+
+# 画像は「全部消してから入れ直す」ため、二重に走らせず、途中で止めない。
+concurrency:
+  group: store-upload
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    name: App Store Connect へ送る
+    # 手動実行ではどのブランチも選べるため、main 以外では送らない。
+    if: github.ref == 'refs/heads/main'
+    # Xcode を使わないため Linux で足りる。
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: 送信
+        env:
+          TARGET: ${{ inputs.target }}
+          LANG: C.UTF-8
+          LC_ALL: C.UTF-8
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          FASTLANE_TEAM_ID: ${{ secrets.FASTLANE_TEAM_ID }}
+          FASTLANE_SKIP_UPDATE_CHECK: 1
+          FASTLANE_HIDE_CHANGELOG: 1
+          FASTLANE_OPT_OUT_USAGE: 1
+        run: |
+          case "$TARGET" in
+            画像だけ) lane=upload_screenshots_only ;;
+            文章だけ) lane=upload_text_only ;;
+            両方) lane=upload_metadata ;;
+            *)
+              echo "::error::送るものの指定が正しくありません: $TARGET"
+              exit 1
+              ;;
+          esac
+          bundle exec fastlane "$lane"
