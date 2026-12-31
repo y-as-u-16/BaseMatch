@@ -5,11 +5,12 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: 送るもの
+        description: すること（「調べるだけ」は何も変えない）
         type: choice
         required: true
-        # 最初の項目が既定になる。説明文は商品登録などと順番を合わせる必要があるため、既定にしない。
+        # 最初の項目が既定になる。うっかり押しても、ストアが変わらないものにする。
         options:
+          - 調べるだけ
           - 画像だけ
           - 文章だけ
           - 両方
@@ -24,7 +25,7 @@ concurrency:
 
 jobs:
   upload:
-    name: App Store Connect へ送る
+    name: App Store Connect
     # 手動実行ではどのブランチも選べるため、main 以外では送らない。
     if: github.ref == 'refs/heads/main'
     # Xcode を使わないため Linux で足りる。
@@ -37,7 +38,7 @@ jobs:
         with:
           bundler-cache: true
 
-      - name: 送信
+      - name: 実行
         env:
           TARGET: ${{ inputs.target }}
           LANG: C.UTF-8
@@ -51,11 +52,12 @@ jobs:
           FASTLANE_OPT_OUT_USAGE: 1
         run: |
           case "$TARGET" in
+            調べるだけ) lane=check_store_listing ;;
             画像だけ) lane=upload_screenshots_only ;;
             文章だけ) lane=upload_text_only ;;
             両方) lane=upload_metadata ;;
             *)
-              echo "::error::送るものの指定が正しくありません: $TARGET"
+              echo "::error::指定が正しくありません: $TARGET"
               exit 1
               ;;
           esac

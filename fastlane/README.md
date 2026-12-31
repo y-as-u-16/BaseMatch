@@ -45,6 +45,16 @@ TestFlight の最新ビルド番号 + 1 を返す
 
 TestFlight へ配信する
 
+### ios check_store_listing
+
+```sh
+[bundle exec] fastlane ios check_store_listing
+```
+
+App Store Connect へ送れる状態かを調べる（何も変えない）
+
+鍵に書き換えの権限があるかまでは分からない。
+
 ### ios upload_metadata
 
 ```sh

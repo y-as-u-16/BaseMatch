@@ -107,10 +107,16 @@ platform :ios do
     )
   end
 
+  desc "App Store Connect へ送れる状態かを調べる（何も変えない）"
+  desc "鍵に書き換えの権限があるかまでは分からない。"
+  lane :check_store_listing do
+    sync_screenshots("--check")
+  end
+
   desc "掲載テキストとスクリーンショットを App Store Connect へアップロードする"
   desc "審査には提出しない。内容を確認してから ASC の画面で提出すること。"
   lane :upload_metadata do
-    # 画像の不備で、テキストだけ送った半端な状態にしない。
+    # 画像を送れないときに、テキストだけ送った半端な状態にしない。
     sync_screenshots("--check")
     upload_text_only
     sync_screenshots

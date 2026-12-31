@@ -4,8 +4,9 @@
 # 「反映されていない」と誤判定してリトライし、毎回二重に登録してしまうため。
 # ここでは手元の確認 → 削除 → 反映待ち → アップロード → 検証を順番に行う。
 #
-#   bundle exec ruby tools/appstore/sync_screenshots.rb          # 置き換える
-#   bundle exec ruby tools/appstore/sync_screenshots.rb --check  # 手元の確認だけ
+#   bundle exec ruby tools/appstore/sync_screenshots.rb                # 置き換える
+#   bundle exec ruby tools/appstore/sync_screenshots.rb --check        # 送れる状態かを調べるだけ
+#   bundle exec ruby tools/appstore/sync_screenshots.rb --check-local  # 手元の画像だけを調べる（鍵は不要）
 require 'digest/md5'
 require 'spaceship'
 
@@ -64,9 +65,17 @@ def connect!
 end
 
 def edit_version
-  app = Spaceship::ConnectAPI::App.find(APP_IDENTIFIER)
+  app = Spaceship::ConnectAPI::App.find(APP_IDENTIFIER) ||
+    abort('アプリが見つかりません。鍵がこのアプリを扱えるかを確かめてください。')
   app.get_edit_app_store_version(platform: 'IOS') ||
-    abort('編集可能なバージョンがありません。ASC でバージョンを作成してください。')
+    abort('編集できるバージョンがありません。審査中なら終わるのを待ち、無ければ ASC で作成してください。')
+end
+
+# 審査待ちの版も「編集できる版」として返るが、画像は変えられない。
+def check_editable!(version)
+  return unless version.app_version_state == Spaceship::ConnectAPI::AppStoreVersion::AppVersionState::WAITING_FOR_REVIEW
+
+  abort('審査待ちのため変えられません。ASC で審査から取り下げるか、審査が終わるのを待ってください。')
 end
 
 # 言語が ASC に無いと、その言語だけ黙って飛ばされる。消す前に確かめる。
@@ -81,6 +90,13 @@ def each_set(version)
 
     set = loc.get_app_screenshot_sets.find { |s| s.screenshot_display_type == DISPLAY_TYPE }
     yield loc, set
+  end
+end
+
+def print_current(version)
+  each_set(version) do |loc, set|
+    names = set.nil? ? [] : set.app_screenshots.map(&:file_name)
+    puts "  [#{loc.locale}] #{names.size}枚 #{names.join(', ')}"
   end
 end
 
@@ -146,14 +162,26 @@ end
 # GitHub Actions のログで、進み具合とエラーの順番が入れ替わらないようにする。
 $stdout.sync = true
 
+# 書き間違えたオプションを無視すると、調べるつもりで画像を消してしまう。
+unknown = ARGV - ['--check', '--check-local']
+abort("知らないオプションです: #{unknown.join(' ')}") unless unknown.empty?
+
 puts '0. 手元の画像を確認'
 check_local_files!
-exit if ARGV.include?('--check')
+exit if ARGV.include?('--check-local')
 
 connect!
 version = edit_version
-puts "バージョン: #{version.version_string} (#{version.app_store_state})"
+puts "バージョン: #{version.version_string} (#{version.app_version_state})"
+check_editable!(version)
 check_locales!(version)
+
+if ARGV.include?('--check')
+  puts "\nいま ASC にある画像"
+  print_current(version)
+  puts "\n送れる状態です。何も変えていません。"
+  exit
+end
 
 puts "\n1. 既存のスクリーンショットを削除"
 delete_all(version)
