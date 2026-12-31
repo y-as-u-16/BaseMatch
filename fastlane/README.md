@@ -51,7 +51,7 @@ TestFlight へ配信する
 [bundle exec] fastlane ios upload_metadata
 ```
 
-掲載情報とスクリーンショットを App Store Connect へアップロードする
+掲載テキストとスクリーンショットを App Store Connect へアップロードする
 
 審査には提出しない。内容を確認してから ASC の画面で提出すること。
 
@@ -61,9 +61,9 @@ TestFlight へ配信する
 [bundle exec] fastlane ios upload_screenshots_only
 ```
 
-スクリーンショットだけを更新する（掲載テキストは触らない）
+スクリーンショットだけを手元の画像と置き換える（掲載テキストは触らない）
 
-ASC 側に古い枚数が残っていると重複するため、先に画面から全削除しておくこと。
+deliver は使わない。削除の反映を待たずに送り、二重に登録されるため。
 
 ### ios upload_text_only
 
