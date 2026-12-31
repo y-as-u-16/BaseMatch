@@ -8,9 +8,8 @@
 #   bundle exec ruby tools/appstore/sync_screenshots.rb --check        # 送れる状態かを調べるだけ
 #   bundle exec ruby tools/appstore/sync_screenshots.rb --check-local  # 手元の画像だけを調べる（鍵は不要）
 require 'digest/md5'
-require 'spaceship'
+require_relative 'store_connection'
 
-APP_IDENTIFIER = 'com.basematch.app'.freeze
 DISPLAY_TYPE = 'APP_IPHONE_67'.freeze
 
 # ディレクトリ名と ASC のロケール名の対応。
@@ -56,19 +55,9 @@ def check_local_files!
   abort("手元の画像に問題があるため、何も送らずに止めました。\n#{problems.join("\n")}") unless problems.empty?
 end
 
-def connect!
-  Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
-    key_id: ENV.fetch('APP_STORE_CONNECT_KEY_ID'),
-    issuer_id: ENV.fetch('APP_STORE_CONNECT_ISSUER_ID'),
-    key: ENV.fetch('APP_STORE_CONNECT_API_KEY')
-  )
-end
-
 def edit_version
-  app = Spaceship::ConnectAPI::App.find(APP_IDENTIFIER) ||
-    abort('アプリが見つかりません。鍵がこのアプリを扱えるかを確かめてください。')
-  app.get_edit_app_store_version(platform: 'IOS') ||
-    abort('編集できるバージョンがありません。審査中なら終わるのを待ち、無ければ ASC で作成してください。')
+  find_app.get_edit_app_store_version(platform: 'IOS') ||
+    abort('編集できるバージョンがありません。審査中なら終わるのを待ち、無ければ「バージョンを作る」で作ってください。')
 end
 
 # 審査待ちの版も「編集できる版」として返るが、画像は変えられない。

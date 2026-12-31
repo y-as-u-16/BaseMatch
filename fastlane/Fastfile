@@ -113,6 +113,12 @@ platform :ios do
     sync_screenshots("--check")
   end
 
+  desc "App Store Connect に新しいバージョンを作る。番号は環境変数 STORE_VERSION で渡す"
+  desc "公開前のバージョンがあるときは何もしない。審査への提出やビルドの選択はしない。"
+  lane :create_store_version do
+    sh("ruby", "../tools/appstore/create_version.rb")
+  end
+
   desc "掲載テキストとスクリーンショットを App Store Connect へアップロードする"
   desc "審査には提出しない。内容を確認してから ASC の画面で提出すること。"
   lane :upload_metadata do

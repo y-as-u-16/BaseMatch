@@ -1,6 +1,6 @@
 name: Store Upload
 
-# ストアの掲載画像と説明文だけを送る。審査への提出・価格・ビルドには触らない。
+# ストアの次のバージョンを作り、掲載画像と説明文を送る。審査への提出・価格・ビルドには触らない。
 on:
   workflow_dispatch:
     inputs:
@@ -11,9 +11,14 @@ on:
         # 最初の項目が既定になる。うっかり押しても、ストアが変わらないものにする。
         options:
           - 調べるだけ
+          - バージョンを作る
           - 画像だけ
           - 文章だけ
           - 両方
+      version:
+        description: バージョン番号（「バージョンを作る」のときだけ使う。例 2.4.0）
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -41,6 +46,7 @@ jobs:
       - name: 実行
         env:
           TARGET: ${{ inputs.target }}
+          STORE_VERSION: ${{ inputs.version }}
           LANG: C.UTF-8
           LC_ALL: C.UTF-8
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -53,6 +59,7 @@ jobs:
         run: |
           case "$TARGET" in
             調べるだけ) lane=check_store_listing ;;
+            バージョンを作る) lane=create_store_version ;;
             画像だけ) lane=upload_screenshots_only ;;
             文章だけ) lane=upload_text_only ;;
             両方) lane=upload_metadata ;;

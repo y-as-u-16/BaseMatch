@@ -55,6 +55,16 @@ App Store Connect へ送れる状態かを調べる（何も変えない）
 
 鍵に書き換えの権限があるかまでは分からない。
 
+### ios create_store_version
+
+```sh
+[bundle exec] fastlane ios create_store_version
+```
+
+App Store Connect に新しいバージョンを作る。番号は環境変数 STORE_VERSION で渡す
+
+公開前のバージョンがあるときは何もしない。審査への提出やビルドの選択はしない。
+
 ### ios upload_metadata
 
 ```sh
