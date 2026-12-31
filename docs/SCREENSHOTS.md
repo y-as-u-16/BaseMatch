@@ -73,14 +73,18 @@ swift tools/appstore/compose-screenshots.swift <srcDir> <outDir> <ja|en>
 スマホのブラウザからでもできる。鍵は GitHub Secrets のもの（TestFlight の配信と同じ）を使う。
 
 1. リポジトリの **Actions** → 左の **Store Upload** → **Run workflow**
-2. ブランチは `main` のまま、「送るもの」を選ぶ（`main` 以外では何も送らずに終わる）
-3. 緑になったら、App Store Connect で画像と説明文を確かめる
+2. ブランチは `main` のまま、まず「調べるだけ」で動かし、緑になるのを見る（`main` 以外では何もせずに終わる）
+3. もう一度「Run workflow」を押し、送るものを選ぶ
+4. 緑になったら、App Store Connect で画像と説明文を確かめる
 
-| 送るもの | 中身 | lane |
+| 選ぶもの | 中身 | lane |
 |---|---|---|
+| 調べるだけ（既定） | 手元の画像、接続、編集できる版（審査待ちでないか）、言語、いまある画像。**何も変えない** | `check_store_listing` |
 | 画像だけ | `fastlane/screenshots/` | `upload_screenshots_only` |
 | 文章だけ | `fastlane/metadata/` | `upload_text_only` |
 | 両方 | 文章、画像の順 | `upload_metadata` |
+
+「調べるだけ」が緑でも、鍵に書き換えの権限があるかまでは分からない。権限が無いときは、送り始めの最初の書き換えで断られて止まる。
 
 審査への提出・価格の変更・ビルドの差し替えはしない。送ったあと、App Store Connect の画面で行う。
 
@@ -94,6 +98,7 @@ export APP_STORE_CONNECT_ISSUER_ID="..."
 export APP_STORE_CONNECT_API_KEY="$(cat /path/to/AuthKey_XXXX.p8)"
 export FASTLANE_TEAM_ID="..."
 
+bundle exec fastlane check_store_listing       # 調べるだけ
 bundle exec fastlane upload_screenshots_only   # 画像だけ
 bundle exec fastlane upload_text_only          # 文章だけ
 bundle exec fastlane upload_metadata           # 両方
@@ -102,13 +107,14 @@ bundle exec fastlane upload_metadata           # 両方
 画像の枚数・大きさ・透過だけを確かめるときは、鍵が無くても動く。
 
 ```bash
-bundle exec ruby tools/appstore/sync_screenshots.rb --check
+bundle exec ruby tools/appstore/sync_screenshots.rb --check-local
 ```
 
 ### 失敗したとき
 
 - **やり直しは「Re-run jobs」ではなく「Run workflow」から。** Re-run は、その実行をしたときの古い画像と文章を送る
 - **「何も送らずに止めました」**: 画像が無い・大きさが違うなど。ストア側は変わっていない。画像を直して `main` に入れ、もう一度実行する
+- **「審査待ちのため変えられません」**: 画像は消えていない。審査から取り下げるか、終わるのを待つ
 - **画像の途中で止まった**: 編集中の版の画像が減っていることがある。同じものをもう一度実行すれば、消してから全部入れ直す
 
 ### 仕組みで気をつけること
