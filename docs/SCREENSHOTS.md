@@ -66,7 +66,7 @@ swift tools/appstore/compose-screenshots.swift <srcDir> <outDir> <ja|en>
 ## 4. App Store Connect へ登録する
 
 送り先は、App Store Connect で**編集できる版**（「提出準備中」など）。公開中の版の表示は変わらない。
-編集できる版が無いときは、先に App Store Connect で新しいバージョンを作る。
+編集できる版が無いときは、先に「バージョンを作る」で作る。
 
 ### GitHub から送る（ふだんはこちら）
 
@@ -80,6 +80,7 @@ swift tools/appstore/compose-screenshots.swift <srcDir> <outDir> <ja|en>
 | 選ぶもの | 中身 | lane |
 |---|---|---|
 | 調べるだけ（既定） | 手元の画像、接続、編集できる版（審査待ちでないか）、言語、いまある画像。**何も変えない** | `check_store_listing` |
+| バージョンを作る | 「バージョン番号」に入れた番号の、新しい版 | `create_store_version` |
 | 画像だけ | `fastlane/screenshots/` | `upload_screenshots_only` |
 | 文章だけ | `fastlane/metadata/` | `upload_text_only` |
 | 両方 | 文章、画像の順 | `upload_metadata` |
@@ -90,6 +91,18 @@ swift tools/appstore/compose-screenshots.swift <srcDir> <outDir> <ja|en>
 
 **説明文には広告オフのサブスクの案内が入っている。商品の登録（#66）が済むまで、「文章だけ」と「両方」は使わない。**
 
+### 新しいバージョンを作る
+
+アプリを公開したあと、次の画像や説明文を登録するには、次のバージョンが要る。
+
+1. **Run workflow** で「バージョンを作る」を選び、「バージョン番号」に `2.4.0` のように入れる
+2. 緑になったら、「調べるだけ」で送れる状態かを確かめる
+
+- **番号は、アプリ側の `MARKETING_VERSION`（`BaseMatch.xcodeproj`）とそろえる。** 違う番号のビルドは、そのバージョンに選べない。アプリ側がまだ前の番号なら、TestFlight へ配信する前に上げる（Xcode の TARGETS → BaseMatch → General → Version で確かめられる）
+- 公開方法は「審査に通ったら自動で公開」になる
+- 次のときは、何も作らず理由を出して止まる: 番号が空・`2.4.0` の形でない・公開済みの版以下、公開前のバージョン（準備中・審査待ち・審査中・公開待ちなど）がすでにある
+- 番号を間違えて作ったときは、App Store Connect の画面で直す
+
 ### 手元の Mac から送る
 
 ```bash
@@ -99,6 +112,7 @@ export APP_STORE_CONNECT_API_KEY="$(cat /path/to/AuthKey_XXXX.p8)"
 export FASTLANE_TEAM_ID="..."
 
 bundle exec fastlane check_store_listing       # 調べるだけ
+STORE_VERSION=2.4.0 bundle exec fastlane create_store_version   # バージョンを作る
 bundle exec fastlane upload_screenshots_only   # 画像だけ
 bundle exec fastlane upload_text_only          # 文章だけ
 bundle exec fastlane upload_metadata           # 両方
@@ -114,6 +128,8 @@ bundle exec ruby tools/appstore/sync_screenshots.rb --check-local
 
 - **やり直しは「Re-run jobs」ではなく「Run workflow」から。** Re-run は、その実行をしたときの古い画像と文章を送る
 - **「何も送らずに止めました」**: 画像が無い・大きさが違うなど。ストア側は変わっていない。画像を直して `main` に入れ、もう一度実行する
+- **「編集できるバージョンがありません」**: 審査中なら終わるのを待つ。公開済みの版しか無ければ「バージョンを作る」を使う
+- **「作成に失敗しました」**: 続けて出る理由（英語）を見る。権限や番号で断られたときは、そこを直してからやり直す。通信が切れたときは作れている場合があるので、先に「調べるだけ」で確かめる
 - **「審査待ちのため変えられません」**: 画像は消えていない。審査から取り下げるか、終わるのを待つ
 - **画像の途中で止まった**: 編集中の版の画像が減っていることがある。同じものをもう一度実行すれば、消してから全部入れ直す
 

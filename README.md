@@ -39,7 +39,7 @@ xcodebuild test -project BaseMatch.xcodeproj -scheme BaseMatch \
 - **CI**: PR ごとにビルドとテスト。文書だけの変更ならテストを飛ばして合格にする（`.github/workflows/ci-main.yml`）
 - **Guards**: 機密情報の混入と依存方向を検査（`.github/workflows/guards.yml`）
 - **CD**: TestFlight へ配信。main にマージしても動かない。配信するときは、GitHub の Actions で「CD」→「Run workflow」を押すか、`gh workflow run cd.yml --ref main` を実行する（`.github/workflows/cd.yml`）
-- **Store Upload**: ストアの画像と説明文を送る。手動だけ。使い方は [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)（`.github/workflows/store-upload.yml`）
+- **Store Upload**: ストアの次のバージョンを作り、画像と説明文を送る。手動だけ。使い方は [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)（`.github/workflows/store-upload.yml`）
 
 証明書は fastlane match で管理する。
 
