@@ -2,7 +2,7 @@
 
 草野球・ソフトボールの試合記録アプリ。打席と登板を記録すると、打率・出塁率・OPS・防御率・WHIP を自動で計算する。
 
-アカウント登録は不要で、試合や選手の記録は端末内にのみ保存される。見返す画面に AdMob のバナー広告を出す。
+アカウント登録は不要で、試合や選手の記録は端末内にのみ保存される。見返す画面に AdMob のバナー広告を出し、月額のサブスクリプションで消せる。
 
 ## 動作環境
 
@@ -13,7 +13,7 @@
 
 ```
 BaseMatch/
-├── Core/        テーマ、多言語、共通部品、広告
+├── Core/        テーマ、多言語、共通部品、広告、購入
 ├── Domain/      成績計算とアプリ状態（AppStore）
 ├── Models/      SwiftData モデル
 └── Features/    画面（Home / Games / Stats / Settings / MyTeam）
@@ -62,6 +62,7 @@ cp Config/Release.xcconfig.example Config/Release.xcconfig
 | [docs/MIGRATION_SPEC.md](docs/MIGRATION_SPEC.md) | Flutter 版からの移行仕様。成績計算ロジックの詳細 |
 | [docs/DESIGN_SPEC.md](docs/DESIGN_SPEC.md) | UI デザイン方針とカラー定義 |
 | [docs/ADS.md](docs/ADS.md) | 広告の置き場所、AdMob の ID、同意の順番、集めるデータ |
+| [docs/PURCHASES.md](docs/PURCHASES.md) | 広告オフの月額サブスクリプション。作りと、偽の決済での試し方 |
 | [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) | App Store 掲載画像の作り方 |
 | [PRIVACY.md](PRIVACY.md) | 旧プライバシーポリシー（2.2.0 以前のアプリがリンクしている。最新は[紹介サイト](https://y-as-u-16.github.io/privacy/basematch/)） |
 
