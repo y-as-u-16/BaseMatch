@@ -379,8 +379,10 @@ struct PeriodStatsTests {
 @Suite("PlayerHighlight")
 @MainActor
 struct PlayerHighlightTests {
+    private let now = Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 30))!
+
     private func game(_ id: String, daysAgo: Int) -> Game {
-        let date = Calendar.current.date(byAdding: .day, value: -daysAgo, to: Date()) ?? Date()
+        let date = Calendar.current.date(byAdding: .day, value: -daysAgo, to: now)!
         return Game(id: id, date: date, myTeamId: "t", awayTeamName: "相手")
     }
 
@@ -397,7 +399,8 @@ struct PlayerHighlightTests {
         let highlight = PlayerHighlight.make(
             playerName: "田中",
             games: [game("g1", daysAgo: 20), game("g2", daysAgo: 10), game("g3", daysAgo: 1)],
-            plateAppearances: [hit("g1"), hit("g2"), hit("g3")]
+            plateAppearances: [hit("g1"), hit("g2"), hit("g3")],
+            now: now
         )
 
         #expect(highlight.hitStreak == 3)
@@ -408,7 +411,8 @@ struct PlayerHighlightTests {
         let highlight = PlayerHighlight.make(
             playerName: "田中",
             games: [game("g1", daysAgo: 20), game("g2", daysAgo: 10), game("g3", daysAgo: 1)],
-            plateAppearances: [hit("g1"), out("g2"), hit("g3")]
+            plateAppearances: [hit("g1"), out("g2"), hit("g3")],
+            now: now
         )
 
         // 直近の g3 だけが連続。
@@ -421,7 +425,8 @@ struct PlayerHighlightTests {
             playerName: "田中",
             games: [game("g1", daysAgo: 20), game("g2", daysAgo: 10), game("g3", daysAgo: 1)],
             // g2 には出ていない。
-            plateAppearances: [hit("g1"), out("g2", "佐藤"), hit("g3")]
+            plateAppearances: [hit("g1"), out("g2", "佐藤"), hit("g3")],
+            now: now
         )
 
         #expect(highlight.hitStreak == 2)
@@ -432,7 +437,8 @@ struct PlayerHighlightTests {
         let highlight = PlayerHighlight.make(
             playerName: "田中",
             games: [game("g1", daysAgo: 1)],
-            plateAppearances: [hit("g1"), hit("g1", "佐藤"), hit("g1", "佐藤")]
+            plateAppearances: [hit("g1"), hit("g1", "佐藤"), hit("g1", "佐藤")],
+            now: now
         )
 
         #expect(highlight.batting.pa == 1)
@@ -444,10 +450,31 @@ struct PlayerHighlightTests {
         let highlight = PlayerHighlight.make(
             playerName: "田中",
             games: [game("g1", daysAgo: 1)],
-            plateAppearances: []
+            plateAppearances: [],
+            now: now
         )
 
         #expect(!highlight.hasRecords)
         #expect(highlight.hitStreak == 0)
+    }
+
+    @Test("前の年の試合は年が明けたら集計に入らない")
+    func previousYearIsExcluded() throws {
+        let newYearsDay = try #require(
+            Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 1))
+        )
+
+        let highlight = PlayerHighlight.make(
+            playerName: "田中",
+            games: [
+                makeGame(id: "g1", year: 2025, month: 12, day: 31),
+                makeGame(id: "g2", year: 2026, month: 1, day: 1),
+            ],
+            plateAppearances: [hit("g1"), hit("g2")],
+            now: newYearsDay
+        )
+
+        #expect(highlight.batting.pa == 1)
+        #expect(highlight.hitStreak == 1)
     }
 }
