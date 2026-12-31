@@ -1241,6 +1241,174 @@
         "ja" : { "stringUnit" : { "state" : "translated", "value" : "設定を開く" } }
       }
     },
+    "common.close" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "閉じる" } }
+      }
+    },
+    "common.retry" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Try Again" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "もう一度" } }
+      }
+    },
+    "common.opensInBrowser" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Opens in your browser" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ブラウザで開きます" } }
+      }
+    },
+    "settings.adsSection" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ads" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "広告" } }
+      }
+    },
+    "adFree.removeAds" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove Ads" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "広告を非表示にする" } }
+      }
+    },
+    "adFree.subscribed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ads Off: Subscribed" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "広告オフ：登録中" } }
+      }
+    },
+    "adFree.manageHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Opens your App Store subscriptions" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "App Store のサブスクリプションの管理画面を開きます" } }
+      }
+    },
+    "adFree.restore" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Restore Purchases" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "購入を復元" } }
+      }
+    },
+    "adFree.headline" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No ads. Just your games." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "広告を消して、記録に集中" } }
+      }
+    },
+    "adFree.description" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Removes every ad from Home, Games, Stats, and Settings." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ホーム・記録・成績・設定の広告がすべて消えます" } }
+      }
+    },
+    "adFree.cancelAnytime" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel anytime" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "いつでも解約できます" } }
+      }
+    },
+    "adFree.unavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The subscription isn't available right now. Check your connection and try again." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "いまは登録を受け付けられません。通信状況を確かめて、もう一度お試しください。" } }
+      }
+    },
+    "adFree.termsOfUse" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Terms of Use" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "利用規約" } }
+      }
+    },
+    "adFree.pending.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Waiting for Approval" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "承認を待っています" } }
+      }
+    },
+    "adFree.pending.message" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ads will turn off once your purchase is approved." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "購入が承認されると、広告が消えます。" } }
+      }
+    },
+    "adFree.notAllowed.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Purchases Are Turned Off" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "購入が許可されていません" } }
+      }
+    },
+    "adFree.notAllowed.message" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "In-app purchases aren't allowed on this device. Check Screen Time restrictions in the Settings app." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "この端末では、アプリ内の購入が許可されていません。「設定」アプリのスクリーンタイムの制限を確かめてください。" } }
+      }
+    },
+    "adFree.failed.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Couldn't Subscribe" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "登録できませんでした" } }
+      }
+    },
+    "adFree.failed.message" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The purchase wasn't completed. Check your connection and try again." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "購入が完了しませんでした。通信状況を確かめて、もう一度お試しください。" } }
+      }
+    },
+    "adFree.restored.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Purchase Restored" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "購入を復元しました" } }
+      }
+    },
+    "adFree.restored.message" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ads are off." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "広告は表示されません。" } }
+      }
+    },
+    "adFree.nothingToRestore.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Nothing to Restore" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "復元できる購入がありません" } }
+      }
+    },
+    "adFree.nothingToRestore.message" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This Apple Account has no active BaseMatch Ad-Free subscription." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "この Apple アカウントには、有効な「草野球マッチ 広告オフ」の登録がありません。" } }
+      }
+    },
+    "adFree.restoreFailed.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Couldn't Restore" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "復元できませんでした" } }
+      }
+    },
+    "adFree.restoreFailed.message" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Your purchases couldn't be checked. Check your connection and try again." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "購入の状況を確かめられませんでした。通信状況を確かめて、もう一度お試しください。" } }
+      }
+    },
+    "adFree.price %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ / month" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "%@ / 月" } }
+      }
+    },
+    "adFree.subscribe %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Subscribe for %@ / month" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "月額 %@ で登録" } }
+      }
+    },
+    "adFree.terms %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ is a monthly auto-renewing subscription. Payment is charged to your Apple Account when you confirm, and it renews every month unless you cancel at least 24 hours before the renewal date. To cancel, open the Settings app, tap your name, then Subscriptions." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "「%@」は、1か月ごとに自動で更新されるサブスクリプションです。料金は、購入の確定時に Apple アカウントに請求されます。更新日の24時間前までに解約しないかぎり、毎月自動で更新され、請求されます。解約は、「設定」アプリの自分の名前 >「サブスクリプション」からできます。" } }
+      }
+    },
     "settings.version" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Version" } },

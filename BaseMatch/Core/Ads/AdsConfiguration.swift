@@ -1,4 +1,4 @@
-/// 広告を出すかどうかと、どの枠 ID で出すかはここだけで決める。nil なら、確認も広告も余白も出ない。
+/// この版で広告を出すかどうかと、どの枠 ID で出すかはここだけで決める。nil なら、確認も広告も余白も出ない。
 enum AdsConfiguration {
     static let bannerUnitIDKey = "BaseMatchAdMobBannerUnitID"
     /// Google が公開しているテスト用の枠 ID。

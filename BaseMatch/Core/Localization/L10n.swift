@@ -253,6 +253,9 @@ enum L10n {
     static var loadFailed: LocalizedStringResource { t("common.loadFailed") }
     static var addButton: LocalizedStringResource { t("common.add") }
     static var doneButton: LocalizedStringResource { t("common.done") }
+    static var closeButton: LocalizedStringResource { t("common.close") }
+    static var retryButton: LocalizedStringResource { t("common.retry") }
+    static var opensInBrowserHint: LocalizedStringResource { t("common.opensInBrowser") }
 
     // Settings
     static var settingsTitle: LocalizedStringResource { t("settings.title") }
@@ -266,6 +269,35 @@ enum L10n {
     static var settingsAdPrivacy: LocalizedStringResource { t("settings.adPrivacy") }
     static var settingsAdPrivacyError: LocalizedStringResource { t("settings.adPrivacyError") }
     static var settingsVersion: LocalizedStringResource { t("settings.version") }
+
+    // Ad-free subscription
+    static var settingsAdsSection: LocalizedStringResource { t("settings.adsSection") }
+    static var adFreeRemoveAds: LocalizedStringResource { t("adFree.removeAds") }
+    static var adFreeSubscribed: LocalizedStringResource { t("adFree.subscribed") }
+    static var adFreeManageHint: LocalizedStringResource { t("adFree.manageHint") }
+    static var adFreeRestore: LocalizedStringResource { t("adFree.restore") }
+    static var adFreeHeadline: LocalizedStringResource { t("adFree.headline") }
+    static var adFreeDescription: LocalizedStringResource { t("adFree.description") }
+    static var adFreeCancelAnytime: LocalizedStringResource { t("adFree.cancelAnytime") }
+    static var adFreeUnavailable: LocalizedStringResource { t("adFree.unavailable") }
+    static var adFreeTermsOfUse: LocalizedStringResource { t("adFree.termsOfUse") }
+    static var adFreePendingTitle: LocalizedStringResource { t("adFree.pending.title") }
+    static var adFreePendingMessage: LocalizedStringResource { t("adFree.pending.message") }
+    static var adFreeNotAllowedTitle: LocalizedStringResource { t("adFree.notAllowed.title") }
+    static var adFreeNotAllowedMessage: LocalizedStringResource { t("adFree.notAllowed.message") }
+    static var adFreeFailedTitle: LocalizedStringResource { t("adFree.failed.title") }
+    static var adFreeFailedMessage: LocalizedStringResource { t("adFree.failed.message") }
+    static var adFreeRestoredTitle: LocalizedStringResource { t("adFree.restored.title") }
+    static var adFreeRestoredMessage: LocalizedStringResource { t("adFree.restored.message") }
+    static var adFreeNothingToRestoreTitle: LocalizedStringResource { t("adFree.nothingToRestore.title") }
+    static var adFreeNothingToRestoreMessage: LocalizedStringResource { t("adFree.nothingToRestore.message") }
+    static var adFreeRestoreFailedTitle: LocalizedStringResource { t("adFree.restoreFailed.title") }
+    static var adFreeRestoreFailedMessage: LocalizedStringResource { t("adFree.restoreFailed.message") }
+    static func adFreePrice(_ displayPrice: String) -> LocalizedStringResource { t("adFree.price \(displayPrice)") }
+    static func adFreeSubscribe(_ displayPrice: String) -> LocalizedStringResource {
+        t("adFree.subscribe \(displayPrice)")
+    }
+    static func adFreeTerms(_ productName: String) -> LocalizedStringResource { t("adFree.terms \(productName)") }
 
     // Stats mini metric labels
     static var statsHitsLabel: LocalizedStringResource { t("stats.metric.hits") }

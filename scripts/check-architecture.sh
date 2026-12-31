@@ -47,6 +47,16 @@ if [ -n "$ads_outside" ]; then
   echo "$ads_outside"
 fi
 
+# 登録しているかの判断を1か所に絞る。画面では、Apple の購入と管理の画面を出すファイルだけに許す。
+storekit_outside=$(
+  grep -rnE "import StoreKit" BaseMatch 2>/dev/null \
+    | grep -vE "^BaseMatch/(Core/Purchases/|Features/Settings/AdFree[A-Za-z]*\.swift:)" || true
+)
+if [ -n "$storekit_outside" ]; then
+  fail "StoreKit を Core/Purchases と Features/Settings/AdFree*.swift の外で使っています。"
+  echo "$storekit_outside"
+fi
+
 if [ "$status" -eq 0 ]; then
   echo "依存方向に問題はありません。"
 fi

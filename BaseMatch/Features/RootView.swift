@@ -3,6 +3,8 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(AdFreeStore.self) private var adFreeStore
 
     @State private var store: AppStore?
     @State private var settings = AppSettings()
@@ -24,6 +26,15 @@ struct RootView: View {
         .environment(\.locale, settings.language.locale ?? .autoupdatingCurrent)
         .preferredColorScheme(settings.theme.colorScheme)
         .messageAlert($alertMessage)
+        .task {
+            Task { await adFreeStore.refresh() }
+            await adFreeStore.observeUpdates()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            // 期限切れは、問い合わせるまで StoreKit から知らせが来ない。
+            Task { await adFreeStore.refresh() }
+        }
         .task {
             if store == nil {
                 if DemoDataSeeder.isRequested {

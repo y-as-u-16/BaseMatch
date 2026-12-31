@@ -4,17 +4,22 @@ import SwiftUI
 @main
 struct BaseMatchApp: App {
     private let container: ModelContainer
-    @State private var adsGate = AdsGate(client: .live) {
-        await AdsConfiguration.bannerUnitID(
-            infoValue: Bundle.main.object(forInfoDictionaryKey: AdsConfiguration.bannerUnitIDKey),
-            arguments: CommandLine.arguments,
-            isRunningTests: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil,
-            isDebugBuild: AdsConfiguration.isDebugBuild,
-            readDistribution: { await AppDistribution.current() }
-        )
-    }
+    @State private var adFreeStore: AdFreeStore
+    @State private var adsGate: AdsGate
 
     init() {
+        let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        let adFreeStore = AdFreeStore(client: isRunningTests ? .inactive : .live)
+        _adFreeStore = State(initialValue: adFreeStore)
+        _adsGate = State(initialValue: AdsGate(client: .live, allowsAds: { adFreeStore.allowsAds }) {
+            await AdsConfiguration.bannerUnitID(
+                infoValue: Bundle.main.object(forInfoDictionaryKey: AdsConfiguration.bannerUnitIDKey),
+                arguments: CommandLine.arguments,
+                isRunningTests: isRunningTests,
+                isDebugBuild: AdsConfiguration.isDebugBuild,
+                readDistribution: { await AppDistribution.current() }
+            )
+        })
         do {
             container = try ModelContainer(
                 for: MyTeam.self, Player.self, Game.self, InningScore.self,
@@ -29,6 +34,7 @@ struct BaseMatchApp: App {
         WindowGroup {
             RootView()
                 .environment(adsGate)
+                .environment(adFreeStore)
         }
         .modelContainer(container)
     }

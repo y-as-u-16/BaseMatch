@@ -26,6 +26,16 @@ No sign-up required. Your game and player records stay on your device and are ne
 ■ Free to use
 Every feature is free. Ads appear on screens such as Home and Stats, but never while you are entering a game or a plate appearance.
 
+■ Ad-free (monthly subscription)
+Subscribe to BaseMatch Ad-Free to remove every ad in the app. Recording, stats, and every other feature work in full without a subscription.
+• The subscription lasts one month and renews automatically. The price is shown on the purchase screen
+• Payment is charged to your Apple Account when you confirm the purchase
+• It renews automatically unless you cancel at least 24 hours before the renewal date
+• To cancel, open the Settings app, tap your name, then Subscriptions
+
+Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy Policy: https://y-as-u-16.github.io/privacy/basematch/en/
+
 ■ Built for
 • Team scorekeepers
 • Players tracking their own numbers

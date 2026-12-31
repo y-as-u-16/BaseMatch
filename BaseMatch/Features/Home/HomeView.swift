@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppStore.self) private var store
     @Environment(AdsGate.self) private var adsGate
+    @Environment(AdFreeStore.self) private var adFreeStore
     @Environment(\.scenePhase) private var scenePhase
 
     @Binding var selection: AppTab
@@ -55,7 +56,8 @@ struct HomeView: View {
         AdsPreparationTrigger(
             isActive: scenePhase == .active,
             hasRecordedGame: !store.games.isEmpty,
-            isAtHome: isAtHome
+            isAtHome: isAtHome,
+            allowsAds: adFreeStore.allowsAds
         )
     }
 

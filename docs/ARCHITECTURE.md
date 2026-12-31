@@ -1,7 +1,7 @@
 # BaseMatch の設計
 
 理想形ではなく、今のコードの作りを書く。作りを変えたら、ここも直す。
-画面の仕様は [DESIGN_SPEC.md](DESIGN_SPEC.md)、広告は [ADS.md](ADS.md)、成績計算の細かい決まりは [MIGRATION_SPEC.md](MIGRATION_SPEC.md) を見る。
+画面の仕様は [DESIGN_SPEC.md](DESIGN_SPEC.md)、広告は [ADS.md](ADS.md)、広告オフの購入は [PURCHASES.md](PURCHASES.md)、成績計算の細かい決まりは [MIGRATION_SPEC.md](MIGRATION_SPEC.md) を見る。
 `MIGRATION_SPEC.md` は移行したときの記録で、勝敗と得点の集計は今のコードと違う。得点の読み方は、下の「データのつなぎ方」が正しい。
 
 ## 全体の形
@@ -20,10 +20,10 @@ SwiftUI + SwiftData。ViewModel は置かず、1つの `AppStore` を全画面�
 |---|---|
 | `BaseMatch/Models` | 保存するデータの形（SwiftData の `@Model`）。`Models.swift` の1ファイルに6つ |
 | `BaseMatch/Domain` | 画面を持たない処理。`AppStore`、Repository、成績計算、入力の下書きと規則 |
-| `BaseMatch/Core` | 複数の画面で使うもの。共通部品、テーマ、多言語、言語と外観の設定、広告、撮影用のデモデータ |
+| `BaseMatch/Core` | 複数の画面で使うもの。共通部品、テーマ、多言語、言語と外観の設定、広告、購入、撮影用のデモデータ |
 | `BaseMatch/Features` | 画面。`Home` / `Games` / `Stats` / `Settings` / `MyTeam` と、起動とタブを受け持つ `RootView.swift` |
 
-アプリの入口は `BaseMatchApp.swift`。保存先（`ModelContainer`）と `AdsGate` を作り、`RootView` を開く。
+アプリの入口は `BaseMatchApp.swift`。保存先（`ModelContainer`）と `AdFreeStore`・`AdsGate` を作り、`RootView` を開く。
 
 `Domain` と `Core` は互いに使い合っている。`Core` の共通部品は `AppStore` やモデルを受け取り、`AppStore` と Repository は文言のために `Core` の `L10n` を使う。
 
@@ -34,7 +34,7 @@ SwiftData の `@Query` は画面ごとの読み込みになるため使わない
 
 - `RootView` が起動時に `AppStore` を1つ作って `load()` を呼び、`.environment(store)` で配る
 - 画面は `@Environment(AppStore.self)` で受け取る。追加・変更・削除は `AppStore` のメソッドを通す。`private(set)` で防げるのは配列そのものの変更（差し替え・追加・削除）だけで、中のモデルの値を画面から直接書き換えることは、コンパイラでは止まらない
-- 言語と外観は別の `AppSettings`（`UserDefaults` に保存）、広告を出せるかは `AdsGate` が持つ
+- 言語と外観は別の `AppSettings`（`UserDefaults` に保存）、広告を出せるかは `AdsGate`、広告オフに登録しているかは `AdFreeStore` が持つ
 
 ## 保存の流れ
 
@@ -87,6 +87,11 @@ SwiftData の `@Relationship` は使わず、値でつなぐ。
 `Core/Ads` にまとめる。広告の SDK を import してよいのはここだけ。
 画面は `BannerAdSection` と `loadsBannerAd(_:)` で場所を置き、出すかどうかは `AdsConfiguration` と `AdsGate` が決める。同意を聞いて広告を準備するのはホーム、同意の状態の確認と変更は設定で行う。中身は [ADS.md](ADS.md)。
 
+## 購入
+
+`Core/Purchases` にまとめる。画面が使うのは `AdFreeStore` までで、`Transaction` や `StoreKit.AppStore` を画面から直接呼ばない。
+画面で StoreKit を import してよいのは、購入の確認画面とサブスクリプションの管理画面を出す `Features/Settings/AdFree*.swift` だけ。中身は [PURCHASES.md](PURCHASES.md)。
+
 ## 設計の検査
 
 `scripts/check-architecture.sh` が、PR ごとに GitHub Actions の `guards` で動く。`guards` が失敗すると main にマージできない。手元では次で動かす。
@@ -99,6 +104,7 @@ SwiftData の `@Relationship` は使わず、値でつなぐ。
 |---|---|---|
 | `Models` と `Domain` で SwiftUI・UIKit を import しない | 計算や保存を、画面なしでテストできるようにする | 止まる |
 | 広告の SDK を `Core/Ads` の外で import しない | 出すかどうかの判断を画面に散らばらせない | 止まる |
+| StoreKit を `Core/Purchases` と `Features/Settings/AdFree*.swift` の外で import しない | 登録しているかの判断を画面に散らばらせない | 止まる |
 | `Features` のフォルダどうしで画面を直接参照しない | 画面どうしが絡み合うのを防ぐ。共有するものは `Core` か `Domain` へ移す | **止まらない** |
 
 ### 検査の限界
