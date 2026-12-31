@@ -12,6 +12,8 @@ enum Spacing {
     static let sm: CGFloat = 12
     /// 16pt — 画面の左右余白、セクション間。
     static let md: CGFloat = 16
+    /// 24pt — `List` を使わない画面の、まとまりの間。
+    static let lg: CGFloat = 24
 }
 
 enum Radius {

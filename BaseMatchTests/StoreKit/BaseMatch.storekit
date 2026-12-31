@@ -1,0 +1,75 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "7CEB97C0",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "ja",
+    "_storefront" : "JPN",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "7CEB97C1",
+      "localizations" : [
+
+      ],
+      "name" : "Ad-Free",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "250",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "7CEB97C2",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "アプリ内の広告がすべて消えます",
+              "displayName" : "草野球マッチ 広告オフ",
+              "locale" : "ja"
+            },
+            {
+              "description" : "Removes every ad in the app",
+              "displayName" : "BaseMatch Ad-Free",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "basematch.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Ad-Free Monthly",
+          "subscriptionGroupID" : "7CEB97C1",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

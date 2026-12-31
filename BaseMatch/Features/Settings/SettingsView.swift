@@ -4,6 +4,7 @@ struct SettingsView: View {
     @Environment(AppStore.self) private var store
     @Environment(AppSettings.self) private var settings
     @Environment(AdsGate.self) private var adsGate
+    @Environment(AdFreeStore.self) private var adFreeStore
     @Environment(\.dismiss) private var dismiss
 
     @State private var isCreateTeamPresented = false
@@ -15,6 +16,7 @@ struct SettingsView: View {
     @State private var hasAdPrivacyError = false
     @State private var alertMessage: LocalizedStringResource?
     @State private var bannerAd = BannerAdLoader()
+    @State private var adFreePresentation = AdFreePresentation()
 
     private var canDeleteMyTeam: Bool {
         store.myTeams.count > 1
@@ -122,6 +124,8 @@ struct SettingsView: View {
                 }
             }
 
+            adsSection
+
             // App Review Guideline 5.1.1(i) がアプリ内からのアクセスを必須としている。
             Section(L10n.settingsAboutSection) {
                 Link(destination: L10n.privacyPolicyURL) {
@@ -136,14 +140,6 @@ struct SettingsView: View {
                     }
                 }
 
-                if adsGate.showsPrivacyOptions {
-                    Button(action: showAdPrivacyOptions) {
-                        Label(L10n.settingsAdPrivacy, systemImage: "megaphone")
-                            .foregroundStyle(.primary)
-                    }
-                    .accessibilityIdentifier("adPrivacyOptions")
-                }
-
                 LabeledContent {
                     Text(Self.appVersion)
                 } label: {
@@ -155,7 +151,8 @@ struct SettingsView: View {
         }
         .listStyle(.insetGrouped)
         .loadsBannerAd(bannerAd)
-        .task { await adsGate.refreshPrivacyOptions() }
+        .task(id: adFreeStore.allowsAds) { await adsGate.refreshPrivacyOptions() }
+        .adFreePresentation($adFreePresentation, store: adFreeStore)
         .alert(L10n.settingsAdPrivacyError, isPresented: $hasAdPrivacyError) {}
         .messageAlert($alertMessage)
         // LocalizedStringResource のまま渡すと、表示中に言語を変えても見出しだけ更新されない。
@@ -221,6 +218,20 @@ struct SettingsView: View {
             Button(L10n.cancelButton, role: .cancel) { playerToDelete = nil }
         } message: {
             Text(L10n.deletePlayerMessage)
+        }
+    }
+
+    private var adsSection: some View {
+        Section(L10n.settingsAdsSection) {
+            AdFreeSettingsRows(store: adFreeStore, presentation: $adFreePresentation)
+
+            if adsGate.showsPrivacyOptions {
+                Button(action: showAdPrivacyOptions) {
+                    Text(L10n.settingsAdPrivacy)
+                        .foregroundStyle(.primary)
+                }
+                .accessibilityIdentifier("adPrivacyOptions")
+            }
         }
     }
 
