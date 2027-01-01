@@ -107,9 +107,10 @@ platform :ios do
     )
   end
 
-  desc "App Store Connect へ送れる状態かを調べる（何も変えない）"
+  desc "App Store Connect の版・ビルド・提出の状態と、画像と文章を送れるかを調べる（何も変えない）"
   desc "鍵に書き換えの権限があるかまでは分からない。"
   lane :check_store_listing do
+    sh("ruby", "../tools/appstore/store_status.rb")
     sync_screenshots("--check")
   end
 
@@ -119,8 +120,20 @@ platform :ios do
     sh("ruby", "../tools/appstore/create_version.rb")
   end
 
+  desc "公開前のバージョンにビルドを付ける。番号は環境変数 STORE_VERSION と STORE_BUILD で渡す"
+  desc "審査には提出しない。"
+  lane :attach_store_build do
+    sh("ruby", "../tools/appstore/attach_build.rb")
+  end
+
+  desc "公開前のバージョンを審査に提出する。番号は環境変数 STORE_VERSION と STORE_BUILD で渡す"
+  desc "ストア側の版と付いているビルドが、両方の番号と一致したときだけ提出する。"
+  lane :submit_store_version do
+    sh("ruby", "../tools/appstore/submit_for_review.rb")
+  end
+
   desc "掲載テキストとスクリーンショットを App Store Connect へアップロードする"
-  desc "審査には提出しない。内容を確認してから ASC の画面で提出すること。"
+  desc "審査には提出しない。内容を確認してから submit_store_version か ASC の画面で提出すること。"
   lane :upload_metadata do
     # 画像を送れないときに、テキストだけ送った半端な状態にしない。
     sync_screenshots("--check")

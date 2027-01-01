@@ -4,7 +4,7 @@
 無料トライアルとファミリー共有は無い。作りは個人アプリの Liftra とそろえてある。
 
 - 商品 ID は `basematch.pro.monthly`。**App Store Connect に登録すると変えられない。** 登録するまで、購入画面には「いまは登録を受け付けられません」と出る
-- 最初の審査では、商品をアプリの新しい版に添えて一緒に出す（[公式の手順](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase)）
+- 最初の審査では、商品をアプリの新しい版に添えて一緒に出す（[公式の手順](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase)）。承認されるまで、Store Upload の「審査に提出」は止まる（[SCREENSHOTS.md](SCREENSHOTS.md)）
 - 価格は日本で ¥250 / 月。画面には StoreKit の表示用の価格（`displayPrice`）を出し、金額をコードや文言に書かない
 
 ## 画面

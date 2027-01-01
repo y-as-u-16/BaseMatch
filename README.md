@@ -37,9 +37,9 @@ xcodebuild test -project BaseMatch.xcodeproj -scheme BaseMatch \
 ## CI/CD
 
 - **CI**: PR ごとにビルドとテスト。文書だけの変更ならテストを飛ばして合格にする（`.github/workflows/ci-main.yml`）
-- **Guards**: 機密情報の混入と依存方向を検査（`.github/workflows/guards.yml`）
+- **Guards**: 機密情報の混入と依存方向、ストアの操作を偽のストアで検査（`.github/workflows/guards.yml`）
 - **CD**: TestFlight へ配信。main にマージしても動かない。配信するときは、GitHub の Actions で「CD」→「Run workflow」を押すか、`gh workflow run cd.yml --ref main` を実行する（`.github/workflows/cd.yml`）
-- **Store Upload**: ストアの次のバージョンを作り、画像と説明文を送る。手動だけ。使い方は [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)（`.github/workflows/store-upload.yml`）
+- **Store Upload**: ストアの次のバージョンを作り、画像と説明文を送り、ビルドを付けて審査に出す。手動だけ。使い方は [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)（`.github/workflows/store-upload.yml`）
 
 証明書は fastlane match で管理する。
 
@@ -64,7 +64,7 @@ cp Config/Release.xcconfig.example Config/Release.xcconfig
 | [docs/DESIGN_SPEC.md](docs/DESIGN_SPEC.md) | UI デザイン方針とカラー定義 |
 | [docs/ADS.md](docs/ADS.md) | 広告の置き場所、AdMob の ID、同意の順番、集めるデータ |
 | [docs/PURCHASES.md](docs/PURCHASES.md) | 広告オフの月額サブスクリプション。作りと、偽の決済での試し方 |
-| [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) | App Store 掲載画像の作り方と、画像・説明文の送り方 |
+| [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) | App Store 掲載画像の作り方と、画像・説明文の送り方、審査への出し方 |
 | [PRIVACY.md](PRIVACY.md) | 旧プライバシーポリシー（2.2.0 以前のアプリがリンクしている。最新は[紹介サイト](https://y-as-u-16.github.io/privacy/basematch/)） |
 
 ## ライセンス

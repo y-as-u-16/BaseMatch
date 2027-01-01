@@ -1,6 +1,7 @@
 name: Store Upload
 
-# ストアの次のバージョンを作り、掲載画像と説明文を送る。審査への提出・価格・ビルドには触らない。
+# ストアの次のバージョンを作り、掲載画像と説明文を送り、ビルドを付けて審査に出す。価格には触らない。
+# 審査に出るのは「審査に提出」を選んだときだけ。
 on:
   workflow_dispatch:
     inputs:
@@ -15,8 +16,14 @@ on:
           - 画像だけ
           - 文章だけ
           - 両方
+          - ビルドを付ける
+          - 審査に提出
       version:
-        description: バージョン番号（「バージョンを作る」のときだけ使う。例 2.4.0）
+        description: バージョン番号（「バージョンを作る」「ビルドを付ける」「審査に提出」で使う。例 2.4.0）
+        type: string
+        required: false
+      build:
+        description: ビルド番号（「ビルドを付ける」「審査に提出」で使う。例 45）
         type: string
         required: false
 
@@ -47,6 +54,7 @@ jobs:
         env:
           TARGET: ${{ inputs.target }}
           STORE_VERSION: ${{ inputs.version }}
+          STORE_BUILD: ${{ inputs.build }}
           LANG: C.UTF-8
           LC_ALL: C.UTF-8
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -63,9 +71,16 @@ jobs:
             画像だけ) lane=upload_screenshots_only ;;
             文章だけ) lane=upload_text_only ;;
             両方) lane=upload_metadata ;;
+            ビルドを付ける) lane=attach_store_build ;;
+            審査に提出) lane=submit_store_version ;;
             *)
               echo "::error::指定が正しくありません: $TARGET"
               exit 1
               ;;
           esac
+          # Re-run は当時の古い画像・文章と見比べるため、直し忘れに気づけないまま提出してしまう。
+          if [ "$lane" = submit_store_version ] && [ "$GITHUB_RUN_ATTEMPT" != 1 ]; then
+            echo "::error::提出は Re-run ではできません。「Run workflow」から実行し直してください。"
+            exit 1
+          fi
           bundle exec fastlane "$lane"

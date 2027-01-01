@@ -51,7 +51,7 @@ TestFlight へ配信する
 [bundle exec] fastlane ios check_store_listing
 ```
 
-App Store Connect へ送れる状態かを調べる（何も変えない）
+App Store Connect の版・ビルド・提出の状態と、画像と文章を送れるかを調べる（何も変えない）
 
 鍵に書き換えの権限があるかまでは分からない。
 
@@ -65,6 +65,26 @@ App Store Connect に新しいバージョンを作る。番号は環境変数 S
 
 公開前のバージョンがあるときは何もしない。審査への提出やビルドの選択はしない。
 
+### ios attach_store_build
+
+```sh
+[bundle exec] fastlane ios attach_store_build
+```
+
+公開前のバージョンにビルドを付ける。番号は環境変数 STORE_VERSION と STORE_BUILD で渡す
+
+審査には提出しない。
+
+### ios submit_store_version
+
+```sh
+[bundle exec] fastlane ios submit_store_version
+```
+
+公開前のバージョンを審査に提出する。番号は環境変数 STORE_VERSION と STORE_BUILD で渡す
+
+ストア側の版と付いているビルドが、両方の番号と一致したときだけ提出する。
+
 ### ios upload_metadata
 
 ```sh
@@ -73,7 +93,7 @@ App Store Connect に新しいバージョンを作る。番号は環境変数 S
 
 掲載テキストとスクリーンショットを App Store Connect へアップロードする
 
-審査には提出しない。内容を確認してから ASC の画面で提出すること。
+審査には提出しない。内容を確認してから submit_store_version か ASC の画面で提出すること。
 
 ### ios upload_screenshots_only
 

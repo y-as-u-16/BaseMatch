@@ -7,6 +7,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   guards:
     runs-on: ubuntu-latest
@@ -18,3 +21,20 @@ jobs:
 
       - name: 依存方向を検査
         run: ./scripts/check-architecture.sh
+
+  # Store Upload は手動でしか動かず、壊れても気づけないため、PR ごとに確かめる。
+  store-tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: ストアの操作を偽のストアで検査
+        run: bundle exec ruby tools/appstore/test/store_tools_test.rb
