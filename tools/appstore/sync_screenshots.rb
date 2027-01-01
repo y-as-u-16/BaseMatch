@@ -130,16 +130,21 @@ def upload_all(version)
   end
 end
 
+def image_mismatches(version)
+  mismatches = []
+  each_set(version) do |loc, set|
+    remote = (set.nil? ? [] : set.app_screenshots).map { |s| [s.file_name, s.source_file_checksum] }
+    local = local_files(loc.locale).map { |path| [File.basename(path), Digest::MD5.file(path).hexdigest] }
+    mismatches << "  [#{loc.locale}] 手元: #{local.map(&:first).join(', ')} / ASC: #{remote.map(&:first).join(', ')}" if remote != local
+  end
+  mismatches
+end
+
 # 送った直後は一覧に反映されていないことがあるため、一致するまで待つ。
 def verify_uploaded(timeout: 120)
   deadline = Time.now + timeout
   loop do
-    mismatches = []
-    each_set(edit_version) do |loc, set|
-      remote = (set.nil? ? [] : set.app_screenshots).map { |s| [s.file_name, s.source_file_checksum] }
-      local = local_files(loc.locale).map { |path| [File.basename(path), Digest::MD5.file(path).hexdigest] }
-      mismatches << "  [#{loc.locale}] 手元: #{local.map(&:first).join(', ')} / ASC: #{remote.map(&:first).join(', ')}" if remote != local
-    end
+    mismatches = image_mismatches(edit_version)
     return if mismatches.empty?
 
     abort("\nASC の画像が手元と一致しません。もう一度実行してください。\n#{mismatches.join("\n")}") if Time.now > deadline
@@ -148,40 +153,45 @@ def verify_uploaded(timeout: 120)
   end
 end
 
-# GitHub Actions のログで、進み具合とエラーの順番が入れ替わらないようにする。
-$stdout.sync = true
+def sync_screenshots
+  # 書き間違えたオプションを無視すると、調べるつもりで画像を消してしまう。
+  unknown = ARGV - ['--check', '--check-local']
+  abort("知らないオプションです: #{unknown.join(' ')}") unless unknown.empty?
 
-# 書き間違えたオプションを無視すると、調べるつもりで画像を消してしまう。
-unknown = ARGV - ['--check', '--check-local']
-abort("知らないオプションです: #{unknown.join(' ')}") unless unknown.empty?
+  puts '0. 手元の画像を確認'
+  check_local_files!
+  exit if ARGV.include?('--check-local')
 
-puts '0. 手元の画像を確認'
-check_local_files!
-exit if ARGV.include?('--check-local')
+  connect!
+  version = edit_version
+  puts "バージョン: #{version.version_string} (#{version.app_version_state})"
+  check_editable!(version)
+  check_locales!(version)
 
-connect!
-version = edit_version
-puts "バージョン: #{version.version_string} (#{version.app_version_state})"
-check_editable!(version)
-check_locales!(version)
+  if ARGV.include?('--check')
+    puts "\nいま ASC にある画像"
+    print_current(version)
+    puts "\n送れる状態です。何も変えていません。"
+    exit
+  end
 
-if ARGV.include?('--check')
-  puts "\nいま ASC にある画像"
-  print_current(version)
-  puts "\n送れる状態です。何も変えていません。"
-  exit
+  puts "\n1. 既存のスクリーンショットを削除"
+  delete_all(version)
+
+  puts "\n2. 削除の反映を待つ"
+  wait_until_empty(version)
+  puts "\r  反映完了            "
+
+  puts "\n3. アップロード"
+  upload_all(edit_version)
+
+  puts "\n4. 検証"
+  verify_uploaded
+  puts "\n完了しました。枚数・並び順・中身が手元と一致しています。"
 end
 
-puts "\n1. 既存のスクリーンショットを削除"
-delete_all(version)
-
-puts "\n2. 削除の反映を待つ"
-wait_until_empty(version)
-puts "\r  反映完了            "
-
-puts "\n3. アップロード"
-upload_all(edit_version)
-
-puts "\n4. 検証"
-verify_uploaded
-puts "\n完了しました。枚数・並び順・中身が手元と一致しています。"
+if $PROGRAM_NAME == __FILE__
+  # GitHub Actions のログで、進み具合とエラーの順番が入れ替わらないようにする。
+  $stdout.sync = true
+  sync_screenshots
+end

@@ -3,36 +3,16 @@
 # spaceship の ensure_version! は使わない。編集できるバージョンがあると、その番号を書き換えてしまうため。
 #
 #   STORE_VERSION=2.4.0 bundle exec ruby tools/appstore/create_version.rb
-require_relative 'store_connection'
+require_relative 'store_version'
 
-PLATFORM = 'IOS'.freeze
-# アプリ側の MARKETING_VERSION と同じ形にそろえる。
-VERSION_FORMAT = /\A(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}\z/
-
-VERSION_STATE = Spaceship::ConnectAPI::AppStoreVersion::AppVersionState
-RELEASED_STATES = [VERSION_STATE::READY_FOR_DISTRIBUTION, VERSION_STATE::REPLACED_WITH_NEW_VERSION].freeze
 # fastlane/Deliverfile の automatic_release(true) と同じ「審査に通ったら自動で公開」。
 RELEASE_TYPE = Spaceship::ConnectAPI::AppStoreVersion::ReleaseType::AFTER_APPROVAL
 
-def requested_version
-  version = ENV['STORE_VERSION'].to_s.strip
-  abort('バージョン番号が空です。2.4.0 のように入れてください。') if version.empty?
-  abort("バージョン番号の形が正しくありません: #{version.inspect}。2.4.0 のように、数字3つを点でつなげてください。") unless version.match?(VERSION_FORMAT)
-
-  version
-end
-
-def store_versions(app)
-  app.get_app_store_versions(filter: { platform: PLATFORM })
-end
-
-# 公開済みと分かっている状態だけを通す。知らない状態が増えても、作らない側に倒れる。
 def check_no_unreleased!(versions)
-  unreleased = versions.reject { |v| RELEASED_STATES.include?(v.app_version_state) }
+  unreleased = unreleased_versions(versions)
   return if unreleased.empty?
 
-  list = unreleased.map { |v| "#{v.version_string} (#{v.app_version_state})" }.join(', ')
-  abort("公開前のバージョンがすでにあります: #{list}。新しく作らず、番号も変えていません。")
+  abort("公開前のバージョンがすでにあります: #{describe_versions(unreleased)}。新しく作らず、番号も変えていません。")
 end
 
 def check_newer!(version, versions)

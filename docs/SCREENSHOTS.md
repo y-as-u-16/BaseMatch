@@ -79,15 +79,17 @@ swift tools/appstore/compose-screenshots.swift <srcDir> <outDir> <ja|en>
 
 | 選ぶもの | 中身 | lane |
 |---|---|---|
-| 調べるだけ（既定） | 手元の画像、接続、編集できる版（審査待ちでないか）、言語、いまある画像。**何も変えない** | `check_store_listing` |
+| 調べるだけ（既定） | 版の状態と付いているビルド、終わっていない提出、サブスクの状態、手元の画像、言語、いまある画像。**何も変えない** | `check_store_listing` |
 | バージョンを作る | 「バージョン番号」に入れた番号の、新しい版 | `create_store_version` |
 | 画像だけ | `fastlane/screenshots/` | `upload_screenshots_only` |
 | 文章だけ | `fastlane/metadata/` | `upload_text_only` |
 | 両方 | 文章、画像の順 | `upload_metadata` |
+| ビルドを付ける | 「バージョン番号」の版に「ビルド番号」のビルドを付ける | `attach_store_build` |
+| 審査に提出 | 「バージョン番号」の版を審査に出す | `submit_store_version` |
 
 「調べるだけ」が緑でも、鍵に書き換えの権限があるかまでは分からない。権限が無いときは、送り始めの最初の書き換えで断られて止まる。
 
-審査への提出・価格の変更・ビルドの差し替えはしない。送ったあと、App Store Connect の画面で行う。
+審査に出るのは「審査に提出」を選んだときだけ。価格の変更はどれを選んでもしない。
 
 **説明文には広告オフのサブスクの案内が入っている。商品の登録（#66）が済むまで、「文章だけ」と「両方」は使わない。**
 
@@ -103,6 +105,46 @@ swift tools/appstore/compose-screenshots.swift <srcDir> <outDir> <ja|en>
 - 次のときは、何も作らず理由を出して止まる: 番号が空・`2.4.0` の形でない・公開済みの版以下、公開前のバージョン（準備中・審査待ち・審査中・公開待ちなど）がすでにある
 - 番号を間違えて作ったときは、App Store Connect の画面で直す
 
+### ビルドを付ける
+
+1. TestFlight に上げたビルドの番号を、App Store Connect の TestFlight の画面か、TestFlight アプリで見る
+2. **Run workflow** で「ビルドを付ける」を選び、「バージョン番号」に `2.4.0`、「ビルド番号」に `45` のように入れる
+
+別のビルドが付いているときは差し替わる。審査には出ない。
+次のときは、何も変えず理由を出して止まる: 番号の形がおかしい・公開前の版の番号と違う・版が審査中など、ビルドが無い・処理中・期限切れ・別の版のもの。
+
+### 審査に提出する
+
+**本物のストアへの提出は、毎回ユーザーの OK をもらってから動かす。**
+
+1. 「調べるだけ」で、版・ビルド・画像を確かめる
+2. **Run workflow** で「審査に提出」を選び、「バージョン番号」と「ビルド番号」を入れる。両方がストア側と一致したときだけ提出する
+3. 緑になったら、審査待ち（`WAITING_FOR_REVIEW`）になっている。公開方法が自動の版は、審査に通るとそのまま公開される
+
+次のときは、何も変えず理由を出して止まる。
+
+- ビルドが付いていない・番号が違う・期限切れ・暗号化の申告が無い
+- 説明文・キーワード・新機能・サポートとマーケティングの URL が空か、`fastlane/metadata/` と違う
+- 画像が `fastlane/screenshots/` と違う、Apple の処理が済んでいない
+- サブスク `basematch.pro.monthly` が承認済みでない（下の節）
+- すでに審査に出ている、却下への対応が残っている、下書きに別のものが入っている
+
+App Store Connect の画面で文章や画像を直したときは、同じ内容を `main` にも入れる。違うままだと提出できない。
+アプリのプライバシー・年齢制限・審査メモは調べないので、変えたときは画面で確かめる。
+
+### 初めてのサブスクは画面から提出する
+
+**広告オフのサブスク（#66）が承認されるまで、「審査に提出」は必ず止まる。** Apple は、初めてのサブスクを
+[App Store Connect の画面から、アプリと一緒に提出する](https://developer.apple.com/documentation/appstoreconnectapi/submitting-subscriptions-and-subscription-groups-for-app-review)よう求めている。API で一緒に出せるとは書かれていないため、アプリだけが先に出ないように止めている。
+
+サブスクを載せる最初の版は、ビルド・文章・画像までを GitHub から送り、提出だけを App Store Connect の画面で行う（スマホのブラウザでもよい）。
+
+1. バージョンの画面の「アプリ内課金とサブスクリプション」で `basematch.pro.monthly` を選ぶ
+2. 「審査用に追加」を押し、下書きにアプリの版・サブスク・サブスクのグループがそろっているのを見てから提出する
+
+画面の言葉は変わることがある。詳しくは [Apple の手順](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase)を見る。
+承認されたあとの版からは、GitHub から提出できる。
+
 ### 手元の Mac から送る
 
 ```bash
@@ -116,12 +158,20 @@ STORE_VERSION=2.4.0 bundle exec fastlane create_store_version   # バージョ�
 bundle exec fastlane upload_screenshots_only   # 画像だけ
 bundle exec fastlane upload_text_only          # 文章だけ
 bundle exec fastlane upload_metadata           # 両方
+STORE_VERSION=2.4.0 STORE_BUILD=45 bundle exec fastlane attach_store_build     # ビルドを付ける
+STORE_VERSION=2.4.0 STORE_BUILD=45 bundle exec fastlane submit_store_version   # 審査に提出
 ```
 
 画像の枚数・大きさ・透過だけを確かめるときは、鍵が無くても動く。
 
 ```bash
 bundle exec ruby tools/appstore/sync_screenshots.rb --check-local
+```
+
+スクリプトを直したときは、偽のストアで確かめる。本物にはつながらず、鍵も要らない。PR ごとに Guards でも動く。
+
+```bash
+bundle exec ruby tools/appstore/test/store_tools_test.rb
 ```
 
 ### 失敗したとき
@@ -132,6 +182,11 @@ bundle exec ruby tools/appstore/sync_screenshots.rb --check-local
 - **「作成に失敗しました」**: 続けて出る理由（英語）を見る。権限や番号で断られたときは、そこを直してからやり直す。通信が切れたときは作れている場合があるので、先に「調べるだけ」で確かめる
 - **「審査待ちのため変えられません」**: 画像は消えていない。審査から取り下げるか、終わるのを待つ
 - **画像の途中で止まった**: 編集中の版の画像が減っていることがある。同じものをもう一度実行すれば、消してから全部入れ直す
+
+- **「提出の準備で失敗しました」「提出できる状態になりません」**: まだ審査には出ていない。提出の下書きが残ることがあるが、理由を直して同じ番号でもう一度実行すれば、その下書きの続きから始める
+- **「提出に失敗しました」「審査待ちになったことを確かめられません」**: 提出できている場合もあるので、先に「調べるだけ」を見る。`WAITING_FOR_REVIEW` なら出ている。出ているときにもう一度実行しても、二重には提出しない
+- **下書きに版が入ったまま、画像や文章を直したい**: 「調べるだけ」で版が `READY_FOR_REVIEW` のあいだは「編集できるバージョンがありません」と出て送れない。App Store Connect の画面で版を下書きから外してから送る
+- **「終わっていない提出があります（UNRESOLVED_ISSUES）」**: 却下への対応が残っている。[Apple の手順](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/manage-a-submission-with-unresolved-issues)で、App Store Connect の画面から出し直す
 
 ### 仕組みで気をつけること
 
@@ -164,7 +219,7 @@ fastlane では入らないため、初回は手で設定する。
 - 価格（無料）と配信国
 - 年齢制限の質問票（すべて「なし」→ 4+）
 - DSA トレーダーステータス（個人開発なら非トレーダー）
-- ビルドの選択
+- 初めてのサブスクの提出（アプリの新しい版と一緒に出す）
 
 ※ 古いビルドが紐づいていると iPad のスクショを要求される。
   iPhone 専用化（`TARGETED_DEVICE_FAMILY = "1"`）以降のビルドを選ぶこと。
