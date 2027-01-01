@@ -7,7 +7,7 @@
 ## 動作環境
 
 - iOS 17.0 以降（iPhone 専用）
-- Xcode 26 / Swift 6
+- Xcode 27 / Swift 6
 
 ## 構成
 
@@ -25,10 +25,10 @@ MV（Model-View）パターンを採る。`@Observable` な `AppStore` を `@Env
 
 ```bash
 xcodebuild -project BaseMatch.xcodeproj -scheme BaseMatch \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' build
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' build
 
 xcodebuild test -project BaseMatch.xcodeproj -scheme BaseMatch \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' \
   -only-testing:BaseMatchTests
 ```
 

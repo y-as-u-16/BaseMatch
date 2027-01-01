@@ -44,13 +44,14 @@ jobs:
     needs: changes
     # 判定に失敗したときに飛ばすと、テストなしで合格になってしまう。はっきり false のときだけ飛ばす。
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     env:
       SCHEME: BaseMatch
       # シミュレータ向けは署名が自動で解決される。CODE_SIGNING_ALLOWED=NO にすると
       # .xctest バンドルがロードできず TEST EXECUTE FAILED になるため指定しない。
-      DESTINATION: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5'
+      # 27.0 は GitHub の環境の不具合で止まることがある（https://github.com/actions/runner-images/issues/15609）。
+      DESTINATION: 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2'
     steps:
       - uses: actions/checkout@v5
 
@@ -66,6 +67,7 @@ jobs:
             -destination "$DESTINATION" \
             | xcbeautify
 
+      # 偽の App Store での購入テストは、CI の端末では通らないので、手元で動かす（docs/PURCHASES.md）。
       - name: Run unit tests
         run: |
           set -o pipefail
@@ -74,6 +76,7 @@ jobs:
             -scheme "$SCHEME" \
             -destination "$DESTINATION" \
             -only-testing:BaseMatchTests \
+            -skip-testing:BaseMatchTests/AdFreeStoreKitTests \
             -resultBundlePath TestResults.xcresult \
             | xcbeautify
 
