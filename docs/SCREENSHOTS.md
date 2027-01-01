@@ -8,7 +8,7 @@
 ```bash
 # 日本語
 xcodebuild test -project BaseMatch.xcodeproj -scheme BaseMatch \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max' \
   -only-testing:BaseMatchUITests/ScreenshotTests \
   -testLanguage ja -testRegion JP -resultBundlePath /tmp/shots-ja.xcresult
 
@@ -197,9 +197,8 @@ bundle exec ruby tools/appstore/test/store_tools_test.rb
   `tools/appstore/sync_screenshots.rb` は、手元の確認 → 削除 → 0枚になるまで待機 →
   アップロード → 手元との照合を順に行うため、この問題が起きない
 - **審査担当者向けの連絡先は、GitHub から送っても消えない。** `fastlane/metadata/review_information/` が
-  無いと、`deliver` は連絡先の更新ごと飛ばす（fastlane 2.238.0 のソースで確認）
-- **審査用の添付ファイルは、文章を送ると消える。** `deliver` は指定が無いと、登録済みの添付を削除する。
-  添付を使うときは、文章を送ったあとに ASC の画面で付ける
+  無いと、`deliver` は連絡先の更新ごと飛ばす（fastlane 2.243.1 のソースで確認）
+- **審査用の添付ファイルも、文章を送って消えることはない。** 指定しなければ、`deliver` は登録済みの添付に触らない（同上）
 
 ## 素材の置き場所
 
