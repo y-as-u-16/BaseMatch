@@ -17,6 +17,7 @@ SUBMITTABLE_STATES = [
   VERSION_STATE::METADATA_REJECTED
 ].freeze
 BUILD_CHANGEABLE_STATES = [*SUBMITTABLE_STATES, VERSION_STATE::INVALID_BINARY].freeze
+BUILD_STATE = Spaceship::ConnectAPI::Build::ProcessingState
 
 def requested_version
   version = ENV['STORE_VERSION'].to_s.strip
@@ -71,6 +72,14 @@ def find_unreleased!(app, number, allowed_states)
   return version if allowed_states.include?(version.app_version_state)
 
   abort("#{describe_versions([version])} は、この操作ができない状態です（審査に出ている、処理中など）。何も変えていません。")
+end
+
+def usable_problem(build)
+  state = build.processing_state
+  return "ビルド #{build.version} は、まだ Apple が処理しています。終わるのを待ってください。" if state == BUILD_STATE::PROCESSING
+  return "ビルド #{build.version} は使えません（#{state}）。" unless state == BUILD_STATE::VALID
+
+  "ビルド #{build.version} は期限切れか、期限を確かめられません。新しいビルドを上げてください。" unless build.expired == false
 end
 
 def reload(version)

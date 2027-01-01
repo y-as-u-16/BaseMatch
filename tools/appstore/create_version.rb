@@ -48,18 +48,23 @@ def verify_created!(app, version, timeout: 60)
   end
 end
 
-# GitHub Actions のログで、進み具合とエラーの順番が入れ替わらないようにする。
-$stdout.sync = true
+def create_version
+  version = requested_version
+  connect!
+  app = find_app
+  versions = store_versions(app)
+  check_no_unreleased!(versions)
+  check_newer!(version, versions)
 
-version = requested_version
-connect!
-app = find_app
-versions = store_versions(app)
-check_no_unreleased!(versions)
-check_newer!(version, versions)
+  puts "#{version} を作ります"
+  create!(app, version)
+  puts '作成は受け付けられました。一覧に出るかを確かめます'
+  created = verify_created!(app, version)
+  puts "できました: #{created.version_string} (#{created.app_version_state})、審査に通ったら自動で公開"
+end
 
-puts "#{version} を作ります"
-create!(app, version)
-puts '作成は受け付けられました。一覧に出るかを確かめます'
-created = verify_created!(app, version)
-puts "できました: #{created.version_string} (#{created.app_version_state})、審査に通ったら自動で公開"
+if $PROGRAM_NAME == __FILE__
+  # GitHub Actions のログで、進み具合とエラーの順番が入れ替わらないようにする。
+  $stdout.sync = true
+  create_version
+end

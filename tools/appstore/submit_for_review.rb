@@ -13,7 +13,8 @@ TEXTS = {
   'keywords' => :keywords,
   'release_notes' => :whats_new,
   'support_url' => :support_url,
-  'marketing_url' => :marketing_url
+  'marketing_url' => :marketing_url,
+  'promotional_text' => :promotional_text
 }.freeze
 
 SUBMITTED_STATES = [VERSION_STATE::WAITING_FOR_REVIEW, VERSION_STATE::IN_REVIEW].freeze
@@ -24,8 +25,7 @@ def build_problems(version, number)
   return ["付いているビルドは #{build.version} で、#{number} ではありません。"] unless build.version == number
 
   [
-    ("ビルド #{number} は使えません（#{build.processing_state}）。" unless build.processing_state == 'VALID'),
-    ("ビルド #{number} は期限切れか、期限を確かめられません。" unless build.expired == false),
+    usable_problem(build),
     ("ビルド #{number} は、暗号化の申告が済んでいません。" if build.uses_non_exempt_encryption.nil?)
   ].compact
 end
@@ -84,6 +84,7 @@ end
 
 def draft_items(draft)
   Spaceship::ConnectAPI::ReviewSubmissionItem.all(review_submission_id: draft.id, includes: 'appStoreVersion')
+                                             .reject { |item| item.state == 'REMOVED' }
 end
 
 def only_version?(draft, version)

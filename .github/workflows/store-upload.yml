@@ -78,4 +78,9 @@ jobs:
               exit 1
               ;;
           esac
+          # Re-run は当時の古い画像・文章と見比べるため、直し忘れに気づけないまま提出してしまう。
+          if [ "$lane" = submit_store_version ] && [ "$GITHUB_RUN_ATTEMPT" != 1 ]; then
+            echo "::error::提出は Re-run ではできません。「Run workflow」から実行し直してください。"
+            exit 1
+          fi
           bundle exec fastlane "$lane"

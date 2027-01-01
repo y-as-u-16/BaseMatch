@@ -3,6 +3,13 @@
 #   bundle exec ruby tools/appstore/store_status.rb
 require_relative 'review_state'
 
+# サブスクを読めないだけで、画像や文章を送れるかの確認まで止めない。
+def subscription_text(app)
+  subscription_state(app) || '未登録'
+rescue StandardError => e
+  "確かめられません（#{e.message}）"
+end
+
 def show_status
   without_changes do
     connect!
@@ -16,7 +23,7 @@ def show_status
     puts "公開前: #{unreleased.empty? ? 'なし' : unreleased.map { |v| version_line(v) }.join(', ')}"
     submissions = open_submissions(app).map(&:state)
     puts "終わっていない提出: #{submissions.empty? ? 'なし' : submissions.join(', ')}"
-    puts "サブスク #{SUBSCRIPTION_ID}: #{subscription_state(app) || '未登録'}"
+    puts "サブスク #{SUBSCRIPTION_ID}: #{subscription_text(app)}"
   end
 end
 
