@@ -28,7 +28,7 @@ extension ModelContext {
     }
 
     /// iOS 26.5 では rollback 直後の最初の fetch が巻き戻し前の値を返す（27 では起きない）。
-    /// どの型を読んでも解消するため、件数の少ない MyTeam を空読みする。
+    /// どの型を読んでも解消するため、件数の少ない MyTeam を空読みする。CI は 27 だけなので、手元の 26.5 で確かめる。
     private func discardStaleFetchResult() {
         var descriptor = FetchDescriptor<MyTeam>()
         descriptor.fetchLimit = 1

@@ -1,7 +1,7 @@
 import Foundation
 
 /// 成績画面の上に大きく出す、部門ごとの1位。
-struct StatLeader: Equatable, Sendable {
+nonisolated struct StatLeader: Equatable, Sendable {
     let playerName: String
     let value: String
 }

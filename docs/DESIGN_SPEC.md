@@ -119,9 +119,9 @@
 
 ```bash
 xcodebuild -project BaseMatch.xcodeproj -scheme BaseMatch \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build 2>&1 | grep -E "error:|BUILD"
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build 2>&1 | grep -E "error:|BUILD"
 
 xcodebuild test -project BaseMatch.xcodeproj -scheme BaseMatch \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
   -only-testing:BaseMatchTests 2>&1 | grep -E "error:|TEST SUCCEEDED|TEST FAILED"
 ```

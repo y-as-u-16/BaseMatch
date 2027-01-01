@@ -41,8 +41,9 @@
 - Xcode で Run（⌘R）すると使われるよう、`BaseMatch` スキームの Run に指定してある。期限切れや返金は、Xcode の Debug → StoreKit → Manage Transactions で起こす
 - `simctl launch` や、ホーム画面のアイコンから開いたときは使われない
 - 自動テストは `BaseMatchTests/StoreKit/AdFreeStoreKitTests.swift` と `BaseMatchUITests/AdFreeSubscriptionTests.swift`。同じ設定を `SKTestSession` で読む
-- iOS 26.5 のシミュレータでは、コマンドから動かすと商品が1つも返らない（2026-12-31 に確認）ため、iOS 27 より前ではこのテストを飛ばす。**CI も iOS 26.5 なので飛ばされる。`Core/Purchases` を変えたら、手元の iOS 27 のシミュレータで動かす**
+- iOS 26.5 のシミュレータでは、コマンドから動かすと商品が1つも返らない（2026-12-31 に確認）ため、iOS 27 より前ではこのテストを飛ばす
 - 作ったばかりの iOS 27.0 のシミュレータでは、最初の購入だけ返ってこず、テストが60秒で時間切れになる。端末を起動した直後にも、最初の購入の取引が終わっていないと見えて落ちたことがある。どちらも、もう一度動かすと通る
+- **CI では単体テストの側（`AdFreeStoreKitTests`）を飛ばし、UI テストは動かしていない。`Core/Purchases` か `BaseMatchTests/StoreKit/` を変えたら、手元の iOS 27 のシミュレータで両方を動かす。** CI の iOS 27.0 では全体が30分たっても終わらず、27.2 では最初の購入が時間切れになり、自動更新のテストは2回とも失敗した（2027-01-01、Xcode 27.1）。GitHub の環境（`20261216.0451.1`）にシミュレータが重くなる[不具合](https://github.com/actions/runner-images/issues/15609)があり、そのせいかもしれない。直った版が出たら試し直す
 - テストのターゲットにだけ入れてあり、アプリには入らない。`BaseMatch/` の下には置かない（置くとアプリに入る）
 
 価格や名前をここで変えても、本物の App Store には反映されない。App Store Connect 側も合わせて変える。
